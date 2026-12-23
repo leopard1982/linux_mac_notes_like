@@ -39,6 +39,7 @@ function setupExport() {
       if (t === 'U') return '<u>' + x + '</u>';
       if (t === 'S' || t === 'STRIKE' || t === 'DEL') return '~~' + x + '~~';
       if (t === 'BR') return '\n';
+      if (t === 'IMG') return '![](' + (c.getAttribute('src') || '') + ')';
       if (t === 'A') return '[' + x + '](' + (c.getAttribute('href') || '') + ')';
       if (t === 'UL' || t === 'OL') return '\n' + block(c, '');
       return x;
@@ -57,6 +58,7 @@ function setupExport() {
     return [...box.childNodes].map(n => {
       if (n.nodeType === 3) return n.textContent.trim() ? n.textContent.trim() + '\n\n' : '';
       const t = n.tagName;
+      if (t === 'IMG') return '![](' + (n.getAttribute('src') || '') + ')\n\n';
       if (/^H[1-3]$/.test(t)) return '#'.repeat(+t[1]) + ' ' + inline(n).trim() + '\n\n';
       if (t === 'UL' || t === 'OL') return list(n, '') + '\n';
       return inline(n).trim() ? inline(n).trim() + '\n\n' : '';
