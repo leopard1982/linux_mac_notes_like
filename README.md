@@ -1,30 +1,43 @@
-# Catatan
+# Notes
 
-Aplikasi catatan desktop bergaya **Apple Notes**, dibuat dengan [Electron](https://www.electronjs.org/). Tiga panel (folder, daftar catatan, editor), editor teks kaya, tema terang/gelap, dan dua bahasa: **Indonesia** dan **English**. Semua catatan disimpan **lokal** di komputer Anda, tanpa akun dan tanpa internet.
+[English](README.md) · [Bahasa Indonesia](README.id.md)
 
-> A three-pane, Apple Notes–style desktop notes app (Electron). Rich-text editor, light/dark theme, Indonesian & English UI. Notes are stored locally only.
+Apple Notes, but for my Linux desktop. Folders on the left, your notes in the middle, the editor on the right, and that same soft yellow highlight. Everything stays on your computer in a single JSON file. No account, no sync service, no browser tab.
 
-## Fitur
+![Using the app](docs/video/demo.gif)
 
-- **Tiga panel**: folder di kiri, daftar catatan di tengah, editor di kanan.
-- **Editor teks kaya**: judul / heading / subheading / isi, **tebal**, *miring*, <u>garis bawah</u>, ~~coret~~, daftar poin, daftar nomor, dan daftar centang (☑).
-- **Folder**: buat folder, pindahkan catatan antar folder, hapus folder (catatan di dalamnya dipindah ke folder bawaan).
-- **Sematkan** catatan agar selalu di atas.
-- **Baru Dihapus** (tempat sampah): catatan dihapus otomatis setelah **30 hari** (sisa hari tampil di tiap catatan). Bisa dipulihkan, atau dihapus permanen langsung dari daftar lewat ikon tempat sampah saat kursor diarahkan ke catatan.
-- **Pencarian** pada judul dan isi catatan.
-- **Kartu preview saat hover**: arahkan kursor ke sebuah catatan untuk melihat judul lengkap, waktu ubah, folder, dan isinya.
-- **Dua bahasa**: pilih *Indonesia* atau *English* di bagian bawah sidebar. Pilihan diingat, dan menu aplikasi ikut berganti.
-- **Tema**: Auto (ikut sistem), Terang, atau Gelap.
-- **Ekspor**: satu catatan ke Markdown (`.md`), HTML, PDF, atau teks biasa (`.txt`); atau **ekspor semua catatan** ke folder pilihan beserta cadangan JSON.
-- **Penyimpanan aman**: data ditulis secara atomik (file sementara lalu diganti), sehingga tidak rusak jika aplikasi tertutup mendadak.
-- HTML catatan disanitasi dengan [DOMPurify](https://github.com/cure53/DOMPurify); jendela berjalan dengan `contextIsolation` dan `sandbox` aktif.
+## Why this exists
 
-## Kebutuhan
+I like how Apple Notes gets out of the way, and I wanted that on Linux without giving a company my notes. So this is a small Electron app that does the handful of things I actually use in a notes app and leaves out the rest.
 
-- [Node.js](https://nodejs.org/) 18 atau lebih baru (beserta npm)
-- Linux, macOS, atau Windows (dikembangkan dan diuji di Linux/KDE)
+## What it's like to use
 
-## Instalasi dan menjalankan
+You write in a normal rich-text editor: headings, bold, italic, underline, strikethrough, bullets, numbered lists, and checklists you can tick off. Notes live in folders, the important ones can be pinned to the top, and the search box looks at titles and the text itself.
+
+When a list gets long, you don't have to open every note to find the right one. Rest the pointer on a note and a card pops up with the whole thing: full title, folder, when you last touched it, and the text.
+
+<p align="center">
+  <img src="docs/screenshots/hover-preview.png" alt="Hover card showing a note's full content" width="82%">
+</p>
+
+Deleting a note doesn't destroy it. It goes to **Recently Deleted**, where it waits for 30 days (each note says how many days it has left) and then disappears on its own. If you'd rather not wait, the little trash icon on a row removes it for good.
+
+<p align="center">
+  <img src="docs/screenshots/recently-deleted.png" alt="Recently Deleted with days left and a delete button on each note" width="82%">
+</p>
+
+It follows your system theme, or you can force light or dark. The interface is in Indonesian or English; the switch is at the bottom of the sidebar and takes effect immediately.
+
+<p align="center">
+  <img src="docs/screenshots/dark-theme.png" alt="Dark theme" width="49%">
+  <img src="docs/screenshots/english.png" alt="English interface" width="49%">
+</p>
+
+When you need to get notes out, export one as Markdown, HTML, PDF or plain text, or export everything into a folder as Markdown files plus a JSON backup.
+
+## Run it
+
+You need Node.js 18 or newer.
 
 ```bash
 git clone https://github.com/leopard1982/linux_mac_notes_like.git
@@ -33,88 +46,56 @@ npm install
 npm start
 ```
 
-### Pintasan di menu aplikasi (Linux)
-
-Buat file `~/.local/share/applications/catatan.desktop`, ganti `/path/ke` dengan lokasi folder proyek:
+To get it into your application menu on Linux, save this as `~/.local/share/applications/catatan.desktop` (change the paths to wherever you cloned it):
 
 ```ini
 [Desktop Entry]
 Type=Application
-Name=Catatan
-Comment=Aplikasi catatan seperti Notes di Mac
-Exec=/path/ke/linux_mac_notes_like/node_modules/electron/dist/electron /path/ke/linux_mac_notes_like
-Icon=/path/ke/linux_mac_notes_like/app/icon.png
+Name=Notes
+Exec=/path/to/linux_mac_notes_like/node_modules/electron/dist/electron /path/to/linux_mac_notes_like
+Icon=/path/to/linux_mac_notes_like/app/icon.png
 Categories=Utility;TextEditor;
 StartupWMClass=Catatan
 Terminal=false
 ```
 
-## Instal dari GitHub Packages
+### From GitHub Packages
 
-Paket npm tersedia di [GitHub Packages](https://github.com/leopard1982/linux_mac_notes_like/pkgs/npm/linux_mac_notes_like). GitHub Packages meminta login walau paketnya publik: buat *personal access token (classic)* dengan izin `read:packages`, lalu tambahkan ke `~/.npmrc`:
+It's also published as an npm package. GitHub Packages asks for a token even for public packages, so create a classic personal access token with `read:packages` and put this in `~/.npmrc`:
 
 ```
 @leopard1982:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=TOKEN_ANDA
+//npm.pkg.github.com/:_authToken=YOUR_TOKEN
 ```
-
-Kemudian:
 
 ```bash
 npm install -g @leopard1982/linux_mac_notes_like
 catatan
 ```
 
-Paket diterbitkan otomatis oleh GitHub Actions (`.github/workflows/publish.yml`) setiap tag `v*` di-push.
+A GitHub Action publishes a new version whenever a `v*` tag is pushed.
 
-## Pintasan keyboard
+## Your notes
 
-| Pintasan | Fungsi |
-| --- | --- |
-| `Ctrl/Cmd + N` | Catatan baru |
-| `Ctrl/Cmd + F` | Fokus ke kolom cari |
-| `Tab` / `Shift + Tab` | Menjorok / membatalkan jorok pada daftar |
-| `Ctrl/Cmd + B`, `I`, `U` | Tebal, miring, garis bawah |
+They're all in `~/.local/share/catatan-data/catatan.json`. Copy that file and you have a backup. The file is written to a temporary file first and then swapped in, so closing the app mid-save won't corrupt it.
 
-## Lokasi data
+Shortcuts: `Ctrl/Cmd+N` new note, `Ctrl/Cmd+F` search, `Tab` / `Shift+Tab` indent and outdent in lists, and the usual `Ctrl/Cmd+B/I/U` for formatting.
 
-Catatan disimpan di satu file JSON:
+## Good to know
 
-```
-~/.local/share/catatan-data/catatan.json
-```
+- There is no sync between devices. That's on purpose for now.
+- There's no installer yet, only the steps above.
+- I develop and test on Linux (KDE). It should run on macOS and Windows since it's plain Electron, but I haven't tried.
+- Note content is cleaned with DOMPurify before it's shown, and the window runs sandboxed with context isolation on.
 
-Untuk mencadangkan, salin file itu atau gunakan **Ekspor → Ekspor semua catatan…**. Preferensi tema dan bahasa disimpan di `localStorage` jendela aplikasi.
+## Poking around
 
-## Struktur proyek
+The code is small and has no framework. `main.js` is the Electron side (storage, export, menu), `app/app.js` is the interface, `app/extras.js` handles themes and export, and `app/i18n.js` holds every piece of text.
 
-```
-.
-├── main.js          # proses utama Electron: jendela, penyimpanan, ekspor, menu
-├── preload.js       # jembatan aman (contextBridge) antara jendela dan proses utama
-├── lib/
-│   └── merge.js     # normalisasi struktur data catatan
-├── app/
-│   ├── index.html   # kerangka tampilan
-│   ├── app.js       # logika utama: folder, daftar, editor, hover card
-│   ├── extras.js    # tema dan ekspor (md/html/pdf/txt)
-│   ├── i18n.js      # terjemahan Indonesia / English
-│   ├── style.css    # gaya, tema terang dan gelap
-│   ├── purify.min.js
-│   └── icon.png / icon.svg
-└── package.json
-```
+Adding a language means adding one object to `app/i18n.js` and one button to the `#lang` switch in `app/index.html`. The menu text lives in `main.js`.
 
-## Menambah atau mengubah terjemahan
+Screenshots and the demo above use sample notes, not real ones. Release history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) (Indonesian).
 
-Semua teks antarmuka ada di `app/i18n.js` (kamus `id` dan `en`). Teks statis di `index.html` memakai atribut `data-i18n`, `data-i18n-title`, `data-i18n-ph`, dan `data-i18n-aria`; teks dinamis di JavaScript memakai fungsi `t('kunci')`. Untuk bahasa baru, tambahkan satu objek di kamus itu dan satu tombol di `#lang` pada `index.html`. Teks menu aplikasi ada di `main.js` (objek `L`).
+## License
 
-## Teknologi
-
-Electron, JavaScript murni (tanpa framework), DOMPurify.
-
-## Lisensi
-
-[MIT](LICENSE)
-
-Riwayat perubahan: lihat [RELEASE_NOTES.md](RELEASE_NOTES.md).
+MIT, see [LICENSE](LICENSE).
