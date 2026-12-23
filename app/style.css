@@ -79,6 +79,7 @@ button{cursor:pointer;border:0;background:none}
 #editor p,#editor div{margin:0 0 .35em}
 #editor ul,#editor ol{margin:.3em 0;padding-left:1.6em}
 #editor a{color:var(--accent)}
+#editor img{display:block;max-width:100%;height:auto;margin:.5em 0;border-radius:8px}
 #editor ul.checklist{list-style:none;padding-left:0}
 #editor ul.checklist li{position:relative;padding-left:30px;min-height:1.5em;margin:2px 0}
 #editor ul.checklist li::before{content:"";position:absolute;left:3px;top:.28em;width:17px;height:17px;border-radius:50%;border:1.6px solid var(--muted);cursor:pointer}

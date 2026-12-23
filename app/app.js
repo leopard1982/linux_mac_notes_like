@@ -18,7 +18,7 @@ function toast(msg) {
 function safeHtml(n) {
   if (window.DOMPurify) {
     return DOMPurify.sanitize(n.html || '', {
-      FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'img', 'iframe'],
+      FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'iframe'],
       FORBID_ATTR: ['style', 'class', 'id']
     });
   }
@@ -26,6 +26,39 @@ function safeHtml(n) {
   (n.text || '').split('\n').forEach(l => { const p = document.createElement('p'); p.textContent = l; box.appendChild(p); });
   return box.innerHTML;
 }
+
+// images are allowed only when embedded (data:image); remote/file images are dropped
+const IMG_OK = /^data:image\/(png|jpe?g|gif|webp);base64,/i;
+if (window.DOMPurify) DOMPurify.addHook('afterSanitizeAttributes', node => {
+  if (node.tagName === 'IMG' && !IMG_OK.test(node.getAttribute('src') || '')) node.remove();
+});
+
+// shrink big screenshots so notes stay light: max 1600px, PNG unless it gets heavy
+async function imageToDataUrl(file) {
+  if (file.type === 'image/gif' && file.size < 3e6) {
+    return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+  }
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  let url = c.toDataURL('image/png');
+  if (url.length > 900000) {
+    const j = document.createElement('canvas'); j.width = c.width; j.height = c.height;
+    const x = j.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, j.width, j.height); x.drawImage(c, 0, 0);
+    url = j.toDataURL('image/jpeg', 0.85);
+  }
+  return url;
+}
+async function insertImages(files) {
+  for (const f of files) {
+    try { document.execCommand('insertImage', false, await imageToDataUrl(f)); }
+    catch (e) { toast('Gagal menempel gambar'); }
+  }
+  syncFromEditor();
+}
+const imgFiles = dt => [...(dt && dt.files || [])].filter(f => /^image\/(png|jpe?g|gif|webp)$/.test(f.type));
 
 // after sanitizing, "class" is stripped; restore the checklist marker from data attribute
 function restoreChecklists(root) {
@@ -124,7 +157,7 @@ function newNote() {
 function leaveNote() {
   const n = cur();
   if (!n) return;
-  if (!n.text.trim() && !n.deleted) {
+  if (!n.text.trim() && !/<img\s/i.test(n.html || '') && !n.deleted) {
     clearTimeout(pending.get(n.id)); pending.delete(n.id);
     state.notes.delete(n.id);
     if (store) store.remove('notes', n.id);
@@ -327,8 +360,18 @@ function closest(node, sel) {
 }
 ed.addEventListener('paste', e => { // paste as plain text to keep notes clean
   e.preventDefault();
-  const t = (e.clipboardData || window.clipboardData).getData('text/plain');
-  document.execCommand('insertText', false, t);
+  const cd = e.clipboardData || window.clipboardData;
+  const t = cd.getData('text/plain');
+  if (t) document.execCommand('insertText', false, t);
+  const imgs = imgFiles(cd);
+  if (imgs.length) insertImages(imgs);
+});
+ed.addEventListener('dragover', e => { if (imgFiles(e.dataTransfer).length) e.preventDefault(); });
+ed.addEventListener('drop', e => {
+  const imgs = imgFiles(e.dataTransfer);
+  if (!imgs.length) return;
+  e.preventDefault();
+  insertImages(imgs);
 });
 
 function exec(cmd, val) { ed.focus(); document.execCommand(cmd, false, val); syncFromEditor(); updateToolbar(); }
