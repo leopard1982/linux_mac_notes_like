@@ -1,0 +1,28 @@
+# Catatan Rilis
+
+## v1.0.0 (23 Desember 2026)
+
+Rilis pertama aplikasi **Catatan**, aplikasi catatan desktop bergaya Apple Notes.
+
+### Fitur
+
+- Tampilan tiga panel: folder, daftar catatan, dan editor.
+- Editor teks kaya: judul, heading, subheading, isi, tebal, miring, garis bawah, coret, daftar poin, daftar nomor, dan daftar centang.
+- Folder: buat, pindahkan catatan antar folder, dan hapus folder (catatan dipindah ke folder bawaan).
+- Sematkan catatan agar selalu di atas, dan pencarian pada judul serta isi.
+- **Baru Dihapus**: catatan dihapus otomatis setelah **30 hari**, sisa hari tampil di setiap catatan. Catatan bisa dipulihkan, atau dihapus permanen langsung dari daftar lewat ikon tempat sampah saat kursor diarahkan.
+- **Kartu preview saat hover**: judul lengkap, waktu ubah, folder, dan isi catatan.
+- **Dua bahasa**: Indonesia dan English, termasuk menu aplikasi. Pilihan diingat.
+- Tema Auto (ikut sistem), Terang, dan Gelap.
+- Ekspor satu catatan ke Markdown, HTML, PDF, atau teks biasa, serta ekspor semua catatan beserta cadangan JSON.
+
+### Catatan teknis
+
+- Semua data disimpan lokal di `~/.local/share/catatan-data/catatan.json`, tanpa akun dan tanpa koneksi internet.
+- Penulisan data bersifat atomik, sehingga file tidak rusak jika aplikasi tertutup mendadak.
+- Isi catatan disanitasi dengan DOMPurify; jendela berjalan dengan `contextIsolation` dan `sandbox` aktif.
+
+### Diketahui / belum ada
+
+- Belum ada sinkronisasi antar perangkat atau ke layanan cloud.
+- Belum ada paket instalasi siap pakai; jalankan dari sumber dengan `npm install` lalu `npm start`.

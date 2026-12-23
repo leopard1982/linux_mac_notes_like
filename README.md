@@ -27,8 +27,8 @@ Aplikasi catatan desktop bergaya **Apple Notes**, dibuat dengan [Electron](https
 ## Instalasi dan menjalankan
 
 ```bash
-git clone https://github.com/leopard1982/catatan_mac.git
-cd catatan_mac
+git clone https://github.com/leopard1982/linux_mac_notes_like.git
+cd linux_mac_notes_like
 npm install
 npm start
 ```
@@ -42,8 +42,8 @@ Buat file `~/.local/share/applications/catatan.desktop`, ganti `/path/ke` dengan
 Type=Application
 Name=Catatan
 Comment=Aplikasi catatan seperti Notes di Mac
-Exec=/path/ke/catatan_mac/node_modules/electron/dist/electron /path/ke/catatan_mac
-Icon=/path/ke/catatan_mac/app/icon.png
+Exec=/path/ke/linux_mac_notes_like/node_modules/electron/dist/electron /path/ke/linux_mac_notes_like
+Icon=/path/ke/linux_mac_notes_like/app/icon.png
 Categories=Utility;TextEditor;
 StartupWMClass=Catatan
 Terminal=false
@@ -98,3 +98,5 @@ Electron, JavaScript murni (tanpa framework), DOMPurify.
 ## Lisensi
 
 [MIT](LICENSE)
+
+Riwayat perubahan: lihat [RELEASE_NOTES.md](RELEASE_NOTES.md).
