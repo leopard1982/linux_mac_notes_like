@@ -1,13 +1,45 @@
 {
-  "name": "catatan",
+  "name": "@leopard1982/linux_mac_notes_like",
   "version": "1.0.0",
-  "description": "Aplikasi catatan seperti Notes di Mac",
+  "description": "Aplikasi catatan desktop bergaya Apple Notes (Electron): tiga panel, editor teks kaya, Indonesia/English",
   "main": "main.js",
+  "bin": {
+    "catatan": "bin/catatan.js"
+  },
+  "files": [
+    "bin",
+    "app",
+    "lib",
+    "main.js",
+    "preload.js",
+    "README.md",
+    "RELEASE_NOTES.md",
+    "LICENSE"
+  ],
   "scripts": {
     "start": "electron ."
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leopard1982/linux_mac_notes_like.git"
+  },
+  "homepage": "https://github.com/leopard1982/linux_mac_notes_like#readme",
+  "bugs": {
+    "url": "https://github.com/leopard1982/linux_mac_notes_like/issues"
+  },
+  "keywords": [
+    "notes",
+    "electron",
+    "apple-notes",
+    "catatan",
+    "desktop"
+  ],
   "license": "MIT",
-  "devDependencies": {
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "public"
+  },
+  "dependencies": {
     "electron": "^45.8.2"
   }
 }

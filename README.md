@@ -49,6 +49,24 @@ StartupWMClass=Catatan
 Terminal=false
 ```
 
+## Instal dari GitHub Packages
+
+Paket npm tersedia di [GitHub Packages](https://github.com/leopard1982/linux_mac_notes_like/pkgs/npm/linux_mac_notes_like). GitHub Packages meminta login walau paketnya publik: buat *personal access token (classic)* dengan izin `read:packages`, lalu tambahkan ke `~/.npmrc`:
+
+```
+@leopard1982:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=TOKEN_ANDA
+```
+
+Kemudian:
+
+```bash
+npm install -g @leopard1982/linux_mac_notes_like
+catatan
+```
+
+Paket diterbitkan otomatis oleh GitHub Actions (`.github/workflows/publish.yml`) setiap tag `v*` di-push.
+
 ## Pintasan keyboard
 
 | Pintasan | Fungsi |
