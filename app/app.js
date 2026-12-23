@@ -1,0 +1,507 @@
+(() => {
+const $ = s => document.querySelector(s);
+const app = $('#app'), ed = $('#editor'), listEl = $('#notes'), foldersEl = $('#folders');
+const DEFAULT_FOLDER = 'notes';
+
+let restored = {};
+const state = { notes: new Map(), folders: [], folder: 'all', id: null, q: '', loaded: false };
+let store = null;
+
+/* ---------- helpers ---------- */
+const uid = () => 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function safeHtml(n) {
+  if (window.DOMPurify) {
+    return DOMPurify.sanitize(n.html || '', {
+      FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'img', 'iframe'],
+      FORBID_ATTR: ['style', 'class', 'id']
+    });
+  }
+  const box = document.createElement('div');
+  (n.text || '').split('\n').forEach(l => { const p = document.createElement('p'); p.textContent = l; box.appendChild(p); });
+  return box.innerHTML;
+}
+
+// after sanitizing, "class" is stripped; restore the checklist marker from data attribute
+function restoreChecklists(root) {
+  root.querySelectorAll('ul[data-checklist="true"]').forEach(u => u.classList.add('checklist'));
+}
+
+function lines(text) { return (text || '').split('\n').map(s => s.trim()).filter(Boolean); }
+
+function fmtDate(ts) {
+  const d = new Date(ts), now = new Date();
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString(t('locale'), { hour: '2-digit', minute: '2-digit' });
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return t('yesterday');
+  const opt = d.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' };
+  return d.toLocaleDateString(t('locale'), opt);
+}
+function bucket(ts) {
+  const days = (Date.now() - ts) / 86400000;
+  if (new Date(ts).toDateString() === new Date().toDateString()) return t('today');
+  if (days < 7) return t('days7');
+  if (days < 30) return t('days30');
+  return new Date(ts).toLocaleDateString(t('locale'), { month: 'long', year: 'numeric' });
+}
+
+/* ---------- tempat sampah: hapus otomatis setelah 30 hari ---------- */
+const TRASH_DAYS = 30, TRASH_MS = TRASH_DAYS * 86400000;
+const delTime = n => n.deletedAt || n.updated || n.created || Date.now();
+const daysLeft = n => Math.max(0, Math.ceil((delTime(n) + TRASH_MS - Date.now()) / 86400000));
+function purgeExpired() {
+  if (!state.loaded || !store) return;
+  let any = false;
+  [...state.notes.values()].forEach(n => {
+    if (n.deleted && Date.now() - delTime(n) >= TRASH_MS && !pending.has(n.id)) {
+      if (n.id === state.id) { state.id = null; ed.innerHTML = ''; }
+      state.notes.delete(n.id); store.remove('notes', n.id); any = true;
+    }
+  });
+  if (any) renderAll();
+}
+
+/* ---------- storage: db (per person, private) with localStorage fallback ---------- */
+function localStore() {
+  const K = 'catatan.v1';
+  let data = { notes: {}, folders: {} };
+  try { data = JSON.parse(localStorage.getItem(K)) || data; } catch (e) {}
+  const subs = { notes: [], folders: [] };
+  const persist = () => { try { localStorage.setItem(K, JSON.stringify(data)); } catch (e) {} };
+  const emit = k => subs[k].forEach(f => f(Object.values(data[k])));
+  return {
+    kind: 'local',
+    subscribe(k, cb) { subs[k].push(cb); setTimeout(() => cb(Object.values(data[k])), 0); },
+    save(k, o) { data[k][o.id] = o; persist(); },
+    remove(k, id) { delete data[k][id]; persist(); }
+  };
+}
+
+
+function fileStore(initial) {
+  const data = { notes: initial.notes || {}, folders: initial.folders || {} };
+  const subs = { notes: [], folders: [] };
+  const emit = k => subs[k].forEach(f => f(Object.values(data[k])));
+  return {
+    kind: 'file',
+    subscribe(k, cb) { subs[k].push(cb); setTimeout(() => cb(Object.values(data[k])), 0); },
+    save(k, o) { o.mod = Date.now(); data[k][o.id] = o; window.nativeStore.put(k, o); },
+    remove(k, id) { delete data[k][id]; window.nativeStore.del(k, id); }
+  };
+}
+
+/* ---------- state mutations ---------- */
+const pending = new Map();
+function scheduleSave(n) {
+  clearTimeout(pending.get(n.id));
+  pending.set(n.id, setTimeout(() => { pending.delete(n.id); store && store.save('notes', n); }, 500));
+}
+function flushSave(n) {
+  if (!n || !pending.has(n.id)) return;
+  clearTimeout(pending.get(n.id)); pending.delete(n.id); store && store.save('notes', n);
+}
+const cur = () => state.notes.get(state.id);
+
+function newNote() {
+  leaveNote();
+  const f = (state.folder === 'all' || state.folder === 'trash') ? DEFAULT_FOLDER : state.folder;
+  const n = { id: uid(), html: '<h1><br></h1>', text: '', title: '', preview: '', folder: f, pinned: false, deleted: false, created: Date.now(), updated: Date.now() };
+  state.notes.set(n.id, n);
+  if (state.folder === 'trash') state.folder = 'all';
+  $('#search').value = ''; state.q = '';
+  openNote(n.id, true);
+  app.dataset.view = 'editor';
+  renderAll();
+  ed.focus();
+}
+
+// Mac Notes drops notes left completely empty
+function leaveNote() {
+  const n = cur();
+  if (!n) return;
+  if (!n.text.trim() && !n.deleted) {
+    clearTimeout(pending.get(n.id)); pending.delete(n.id);
+    state.notes.delete(n.id);
+    if (store) store.remove('notes', n.id);
+  } else flushSave(n);
+}
+
+function visibleNotes() {
+  const q = state.q.trim().toLowerCase();
+  return [...state.notes.values()].filter(n => {
+    if (state.folder === 'trash') { if (!n.deleted) return false; }
+    else {
+      if (n.deleted) return false;
+      if (state.folder !== 'all' && n.folder !== state.folder) return false;
+    }
+    return !q || (n.text || '').toLowerCase().includes(q) || (n.title || '').toLowerCase().includes(q);
+  }).sort((a, b) => b.updated - a.updated);
+}
+
+/* ---------- rendering ---------- */
+function allFolders() { return [{ id: DEFAULT_FOLDER, name: t('defFolder'), builtin: true }, ...state.folders.sort((a, b) => a.created - b.created)]; }
+
+function renderFolders() {
+  foldersEl.textContent = '';
+  const live = [...state.notes.values()].filter(n => !n.deleted);
+  const count = f => f === 'all' ? live.length : f === 'trash' ? [...state.notes.values()].filter(n => n.deleted).length : live.filter(n => n.folder === f).length;
+  const add = (id, name, ico, x) => {
+    const b = document.createElement('button');
+    b.className = 'folder' + (state.folder === id ? ' on' : '');
+    b.innerHTML = '<span class="ico"></span><span class="name"></span><span class="num"></span>';
+    b.children[0].textContent = ico; b.children[1].textContent = name; b.children[2].textContent = count(id);
+    b.onclick = () => selectFolder(id);
+    if (x) {
+      const xb = document.createElement('span'); xb.className = 'x'; xb.textContent = '×'; xb.title = t('delFolderTip');
+      xb.onclick = e => { e.stopPropagation(); deleteFolder(id); };
+      b.appendChild(xb);
+    }
+    foldersEl.appendChild(b);
+  };
+  add('all', t('allNotes'), '🗒', false);
+  const line = document.createElement('div'); line.className = 'sep-line'; foldersEl.appendChild(line);
+  allFolders().forEach(f => add(f.id, f.name, '📁', !f.builtin));
+  const line2 = line.cloneNode(); foldersEl.appendChild(line2);
+  add('trash', t('deleted'), '🗑', false);
+
+  const mv = $('#move'); const keep = mv.value;
+  mv.textContent = '';
+  allFolders().forEach(f => { const o = document.createElement('option'); o.value = f.id; o.textContent = f.name; mv.appendChild(o); });
+  const n = cur(); mv.value = n ? n.folder : DEFAULT_FOLDER; if (!mv.value) mv.value = keep;
+}
+
+function renderList() {
+  const items = visibleNotes();
+  const name = state.folder === 'all' ? t('allNotes') : state.folder === 'trash' ? t('deleted') : (allFolders().find(f => f.id === state.folder) || {}).name || t('defFolder');
+  $('#list-title').textContent = name;
+  $('#list-count').textContent = t(items.length === 1 ? 'count1' : 'count0', { n: items.length });
+  hoverHide(); listEl.textContent = '';
+  if (!state.loaded) { listEl.innerHTML = '<div class="blank">' + t('loading') + '</div>'; return; }
+  if (!items.length) {
+    const b = document.createElement('div'); b.className = 'blank';
+    b.textContent = state.q ? t('noResult') : state.folder === 'trash' ? t('noTrash') : t('noNotes');
+    listEl.appendChild(b); return;
+  }
+  if (state.folder === 'trash' && items.length) { const hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = t('trashInfo', { n: TRASH_DAYS }); listEl.appendChild(hint); }
+  const groups = []; const idx = new Map();
+  const g = label => { if (!idx.has(label)) { idx.set(label, []); groups.push(label); } return idx.get(label); };
+  items.filter(n => n.pinned && state.folder !== 'trash').forEach(n => g(t('pinned')).push(n));
+  items.filter(n => !(n.pinned && state.folder !== 'trash')).forEach(n => g(bucket(n.updated)).push(n));
+  groups.forEach(label => {
+    const h = document.createElement('div'); h.className = 'group'; h.textContent = label; listEl.appendChild(h);
+    idx.get(label).forEach(n => {
+      const b = document.createElement('button');
+      b.className = 'note' + (n.id === state.id ? ' on' : '');
+      b.innerHTML = '<div class="t"></div><div class="m"><span class="d"></span><span class="p"></span></div>';
+      b.querySelector('.t').textContent = n.title || t('untitled');
+      b.querySelector('.d').textContent = fmtDate(n.updated);
+      b.querySelector('.p').textContent = n.preview || t('noExtra');
+      if (state.folder === 'trash') {
+        b.classList.add('trashrow');
+        const d = document.createElement('div'); d.className = 'f'; d.textContent = '🗑 ' + t('daysLeft', { n: daysLeft(n) }); b.appendChild(d);
+        const x = document.createElement('span'); x.className = 'pd'; x.setAttribute('role', 'button'); x.title = t('delPerm'); x.setAttribute('aria-label', t('delPerm'));
+        x.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>';
+        x.onclick = async e => { e.stopPropagation(); hoverHide(); await permDelete(n); };
+        x.onmouseenter = hoverHide;
+        b.appendChild(x);
+      }
+      b.onmouseenter = () => hoverShow(b, n);
+      b.onmouseleave = hoverHide;
+      if (state.folder === 'all') {
+        const f = allFolders().find(x => x.id === n.folder);
+        const d = document.createElement('div'); d.className = 'f'; d.textContent = '📁 ' + (f ? f.name : t('defFolder')); b.appendChild(d);
+      }
+      b.onclick = () => { hoverHide(); leaveNote(); openNote(n.id); app.dataset.view = 'editor'; renderAll(); };
+      listEl.appendChild(b);
+    });
+  });
+}
+
+function renderHeader() {
+  const n = cur();
+  app.classList.toggle('no-note', !n);
+  const trash = n && n.deleted;
+  $('#restore').hidden = !trash;
+  $('#pin').hidden = !!trash; $('#move').hidden = !!trash;
+  $('#toolbar').style.visibility = trash ? 'hidden' : '';
+  $('#pin').style.opacity = n && n.pinned ? 1 : .5;
+  $('#pin').title = n && n.pinned ? t('unpin') : t('pin');
+  $('#del').title = trash ? t('delPerm') : t('del');
+  ed.contentEditable = n && !trash ? 'true' : 'false';
+  if (n) $('#stamp').textContent = new Date(n.updated).toLocaleString(t('locale'), { dateStyle: 'long', timeStyle: 'short' });
+}
+
+function renderAll() { renderFolders(); renderList(); renderHeader(); }
+
+function openNote(id, fresh) {
+  state.id = id;
+  const n = cur();
+  if (!n) { ed.innerHTML = ''; return; }
+  ed.innerHTML = safeHtml(n);
+  restoreChecklists(ed);
+  if (fresh) document.execCommand('defaultParagraphSeparator', false, 'p');
+  renderHeader();
+}
+
+function selectFolder(id) {
+  leaveNote();
+  state.folder = id; state.id = null; ed.innerHTML = '';
+  const first = visibleNotes()[0];
+  if (first && window.innerWidth > 860) openNote(first.id);
+  app.dataset.view = 'list';
+  renderAll();
+}
+
+/* ---------- kartu preview saat hover ---------- */
+const hc = document.createElement('div'); hc.id = 'hovercard'; hc.hidden = true;
+hc.innerHTML = '<div class="hc-t"></div><div class="hc-m"></div><div class="hc-b"></div>';
+document.body.appendChild(hc);
+let hcTimer = null;
+function hoverHide() { clearTimeout(hcTimer); hc.hidden = true; }
+function hoverShow(row, n) {
+  clearTimeout(hcTimer);
+  if (window.innerWidth < 720) return;
+  hcTimer = setTimeout(() => {
+    const f = allFolders().find(x => x.id === n.folder);
+    hc.querySelector('.hc-t').textContent = n.title || t('untitled');
+    hc.querySelector('.hc-m').textContent = new Date(n.updated).toLocaleString(t('locale'), { dateStyle: 'long', timeStyle: 'short' }) + ' · ' + (f ? f.name : t('defFolder'));
+    const body = lines(n.text || '').slice(1).join('\n');
+    const bEl = hc.querySelector('.hc-b');
+    bEl.textContent = body.length > 700 ? body.slice(0, 700).trimEnd() + '…' : body;
+    bEl.classList.toggle('empty', !body);
+    if (!body) bEl.textContent = t('noExtra');
+    hc.hidden = false;
+    const r = row.getBoundingClientRect(), w = hc.offsetWidth, h = hc.offsetHeight;
+    const left = Math.min(r.right + 10, window.innerWidth - w - 10);
+    const top = Math.max(10, Math.min(r.top, window.innerHeight - h - 10));
+    hc.style.left = left + 'px'; hc.style.top = top + 'px';
+  }, 450);
+}
+listEl.addEventListener('scroll', hoverHide);
+
+/* ---------- editing ---------- */
+function syncFromEditor() {
+  const n = cur(); if (!n || n.deleted) return;
+  // keep checklist marker through sanitizing
+  ed.querySelectorAll('ul.checklist').forEach(u => u.dataset.checklist = 'true');
+  n.html = ed.innerHTML;
+  n.text = ed.innerText;
+  const ls = lines(n.text);
+  n.title = (ls[0] || '').slice(0, 80);
+  n.preview = (ls[1] || '').slice(0, 100);
+  n.updated = Date.now();
+  $('#stamp').textContent = new Date(n.updated).toLocaleString(t('locale'), { dateStyle: 'long', timeStyle: 'short' });
+  scheduleSave(n);
+  renderList(); renderFoldersCountOnly();
+}
+function renderFoldersCountOnly() { /* counts only change on create/delete/move */ }
+ed.addEventListener('input', syncFromEditor);
+ed.addEventListener('blur', () => flushSave(cur()));
+
+// checklist: click on the circle toggles, Enter makes an unchecked item
+ed.addEventListener('click', e => {
+  const li = e.target;
+  if (li.tagName === 'LI' && li.parentElement.classList.contains('checklist') && e.offsetX < 28) {
+    li.dataset.checked = li.dataset.checked === 'true' ? 'false' : 'true';
+    syncFromEditor();
+  }
+});
+ed.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    setTimeout(() => {
+      const li = closest(getSelection().anchorNode, 'li');
+      if (li && li.parentElement.classList.contains('checklist')) { li.dataset.checked = 'false'; syncFromEditor(); }
+    }, 0);
+  }
+  if (e.key === 'Tab') { e.preventDefault(); document.execCommand(e.shiftKey ? 'outdent' : 'indent'); }
+});
+function closest(node, sel) {
+  const el = node && (node.nodeType === 3 ? node.parentElement : node);
+  const r = el && el.closest ? el.closest(sel) : null;
+  return r && ed.contains(r) ? r : null;
+}
+ed.addEventListener('paste', e => { // paste as plain text to keep notes clean
+  e.preventDefault();
+  const t = (e.clipboardData || window.clipboardData).getData('text/plain');
+  document.execCommand('insertText', false, t);
+});
+
+function exec(cmd, val) { ed.focus(); document.execCommand(cmd, false, val); syncFromEditor(); updateToolbar(); }
+$('#toolbar').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+$('#toolbar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.cmd) exec(b.dataset.cmd);
+});
+$('#fmt').addEventListener('change', e => { exec('formatBlock', e.target.value); });
+$('#b-check').addEventListener('click', () => {
+  ed.focus();
+  const sel = getSelection(); if (!sel.anchorNode) return;
+  const ul = closest(sel.anchorNode, 'ul');
+  if (ul && ul.classList.contains('checklist')) {
+    ul.classList.remove('checklist'); delete ul.dataset.checklist;
+    document.execCommand('insertUnorderedList');
+  } else if (ul) {
+    ul.classList.add('checklist'); ul.dataset.checklist = 'true';
+    ul.querySelectorAll('li').forEach(li => li.dataset.checked = li.dataset.checked || 'false');
+  } else {
+    document.execCommand('insertUnorderedList');
+    const l = closest(getSelection().anchorNode, 'ul');
+    if (l) { l.classList.add('checklist'); l.dataset.checklist = 'true'; l.querySelectorAll('li').forEach(li => li.dataset.checked = 'false'); }
+  }
+  syncFromEditor();
+});
+function updateToolbar() {
+  document.querySelectorAll('#toolbar [data-cmd]').forEach(b => {
+    let on = false; try { on = document.queryCommandState(b.dataset.cmd); } catch (e) {}
+    b.classList.toggle('on', on);
+  });
+  const blk = closest(getSelection().anchorNode, 'h1,h2,h3');
+  $('#fmt').value = blk ? blk.tagName.toLowerCase() : 'p';
+}
+document.addEventListener('selectionchange', () => { if (document.activeElement === ed) updateToolbar(); });
+
+/* ---------- actions ---------- */
+$('#new-note').onclick = newNote;
+$('#back-folders').onclick = () => { app.dataset.view = 'folders'; };
+$('#back-list').onclick = () => { leaveNote(); state.id = null; app.dataset.view = 'list'; renderAll(); };
+$('#search').addEventListener('input', e => { state.q = e.target.value; renderList(); });
+
+$('#pin').onclick = () => { const n = cur(); if (!n) return; n.pinned = !n.pinned; store.save('notes', n); renderList(); renderHeader(); };
+$('#move').onchange = e => { const n = cur(); if (!n) return; n.folder = e.target.value; store.save('notes', n); renderAll(); toast(t('moved')); };
+function confirmDialog(title, msg, okLabel) {
+  return new Promise(res => {
+    const box = $('#confirm'), ok = $('#c-ok'), cancel = $('#c-cancel');
+    $('#c-title').textContent = title; $('#c-msg').textContent = msg; ok.textContent = okLabel || t('delete');
+    box.hidden = false; cancel.focus();
+    const done = v => {
+      box.hidden = true; ok.onclick = cancel.onclick = box.onmousedown = null;
+      document.removeEventListener('keydown', key, true); res(v);
+    };
+    const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); } };
+    document.addEventListener('keydown', key, true);
+    ok.onclick = () => done(true); cancel.onclick = () => done(false);
+    box.onmousedown = e => { if (e.target === box) done(false); };
+  });
+}
+$('#del').onclick = async () => {
+  const n = cur(); if (!n) return;
+  const ok = n.deleted
+    ? await confirmDialog(t('cPermTitle'), t('cPermMsg'), t('cPermOk'))
+    : await confirmDialog(t('cDelTitle'), t('cDelMsg'), t('delete'));
+  if (!ok) return;
+  flushSave(n);
+  if (n.deleted) {
+    state.notes.delete(n.id); store.remove('notes', n.id); toast(t('deletedPerm'));
+  } else {
+    n.deleted = true; n.deletedAt = Date.now(); n.pinned = false; store.save('notes', n); toast(t('toTrash'));
+  }
+  state.id = null; ed.innerHTML = '';
+  const next = visibleNotes()[0];
+  if (next && window.innerWidth > 860) openNote(next.id); else app.dataset.view = 'list';
+  renderAll();
+};
+async function permDelete(n) {
+  if (!await confirmDialog(t('cPermTitle'), t('cPermMsg'), t('cPermOk'))) return;
+  if (n.id === state.id) { state.id = null; ed.innerHTML = ''; }
+  pending.delete(n.id); state.notes.delete(n.id); store.remove('notes', n.id); toast(t('deletedPerm'));
+  const next = visibleNotes()[0];
+  if (!state.id && next && window.innerWidth > 860) openNote(next.id); else if (!state.id) app.dataset.view = 'list';
+  renderAll();
+}
+$('#restore').onclick = () => {
+  const n = cur(); if (!n) return;
+  n.deleted = false; delete n.deletedAt; if (!allFolders().some(f => f.id === n.folder)) n.folder = DEFAULT_FOLDER;
+  store.save('notes', n); toast(t('restored'));
+  state.id = null; ed.innerHTML = '';
+  const next = visibleNotes()[0]; if (next && window.innerWidth > 860) openNote(next.id); else app.dataset.view = 'list';
+  renderAll();
+};
+
+(() => {
+  const dlg = $('#folder-dlg'), form = dlg.querySelector('form'), input = $('#folder-name'), ok = $('#fd-ok'), err = $('#fd-err');
+  const check = () => {
+    const v = input.value.trim();
+    const dup = allFolders().some(f => f.name.toLowerCase() === v.toLowerCase());
+    err.hidden = !(v && dup); err.textContent = dup ? t('dupFolder') : '';
+    ok.disabled = !v || dup;
+  };
+  const close = () => { dlg.hidden = true; input.value = ''; };
+  $('#add-folder').onclick = () => { input.value = ''; check(); dlg.hidden = false; input.focus(); };
+  input.addEventListener('input', check);
+  $('#fd-cancel').onclick = close;
+  dlg.addEventListener('mousedown', e => { if (e.target === dlg) close(); });
+  dlg.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  form.addEventListener('submit', e => {
+    e.preventDefault(); check(); if (ok.disabled) return;
+    const f = { id: 'f' + uid(), name: input.value.trim(), created: Date.now() };
+    state.folders.push(f); store.save('folders', f);
+    close(); selectFolder(f.id); toast(t('folderCreated', { name: f.name }));
+  });
+})();
+
+async function deleteFolder(id) {
+  const f = state.folders.find(x => x.id === id); if (!f) return;
+  if (!await confirmDialog(t('cFolderTitle', { name: f.name }), t('cFolderMsg'), t('cFolderOk'))) return;
+  state.notes.forEach(n => { if (n.folder === id) { n.folder = DEFAULT_FOLDER; store.save('notes', n); } });
+  state.folders = state.folders.filter(x => x.id !== id); store.remove('folders', id);
+  if (state.folder === id) state.folder = 'all';
+  toast(t('folderDeleted'));
+  renderAll();
+}
+
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n' && !e.shiftKey) { e.preventDefault(); newNote(); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); $('#search').focus(); }
+});
+addEventListener('beforeunload', () => flushSave(cur()));
+setInterval(purgeExpired, 3600000);
+
+/* ---------- data in ---------- */
+function onNotes(rows) {
+  const seen = new Set();
+  rows.forEach(r => {
+    if (!r || !r.id) return;
+    seen.add(r.id);
+    const old = state.notes.get(r.id);
+    if (pending.has(r.id)) return;                  // local edits in flight win
+    if (old && r.id === state.id && document.activeElement === ed) { old.pinned = r.pinned; return; }
+    state.notes.set(r.id, r);
+  });
+  state.notes.forEach((n, id) => { if (!seen.has(id) && !pending.has(id) && id !== state.id) state.notes.delete(id); });
+  if (!state.loaded) {
+    state.loaded = true;
+    clearTimeout(onNotes.timer);
+    purgeExpired();
+    const first = visibleNotes()[0];
+    const keep = restored.id && state.notes.get(restored.id) ? restored.id : null;
+    if (keep) { state.id = keep; openNote(keep); }
+    else if (first && window.innerWidth > 860) openNote(first.id);
+  } else if (state.id && cur() && document.activeElement !== ed) openNote(state.id);
+  renderAll();
+}
+function onFolders(rows) {
+  state.folders = rows.filter(r => r && r.id);
+  renderAll();
+}
+
+async function start(saved) {
+  restored = saved || {};
+  if (restored.folder) state.folder = restored.folder;
+  renderAll();
+  if (window.nativeStore) { try { store = fileStore(await window.nativeStore.load()); } catch (e) { store = null; } }
+  if (!store) { store = localStore(); $('#list-count').textContent = '';  }
+  onNotes.timer = setTimeout(() => { if (!state.loaded) { listEl.innerHTML = '<div class="blank">' + t('failLoadReload') + '</div>'; } }, 10000);
+  const err = () => { listEl.innerHTML = '<div class="blank">' + t('failLoad') + '</div>'; };
+  store.subscribe('folders', onFolders, err);
+  store.subscribe('notes', onNotes, err);
+}
+
+document.addEventListener('langchange', () => { if (state.loaded) renderAll(); const n = cur(); if (n) $('#stamp').textContent = new Date(n.updated).toLocaleString(t('locale'), { dateStyle: 'long', timeStyle: 'short' }); });
+window.catatanAPI = { current: () => cur(), all: () => [...state.notes.values()], folders: () => allFolders() };
+start({});
+})();

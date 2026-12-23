@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f1f1f0"/></linearGradient>
+    <linearGradient id="head" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe45c"/><stop offset="1" stop-color="#ffcc00"/></linearGradient>
+    <clipPath id="sq"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000" flood-opacity=".28"/></filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#paper)" filter="url(#sh)"/>
+  <g clip-path="url(#sq)">
+    <rect x="100" y="100" width="824" height="238" fill="url(#head)"/>
+    <rect x="100" y="334" width="824" height="6" fill="#d9a900" opacity=".55"/>
+    <g stroke="#e3e2df" stroke-width="7">
+      <path d="M100 470H924M100 590H924M100 710H924M100 830H924"/>
+    </g>
+    <g fill="#3a3a3c" opacity=".88">
+      <rect x="190" y="438" width="420" height="22" rx="11" opacity="0"/>
+    </g>
+  </g>
+  <rect x="100.5" y="100.5" width="823" height="823" rx="185.5" fill="none" stroke="#000" stroke-opacity=".12"/>
+</svg>

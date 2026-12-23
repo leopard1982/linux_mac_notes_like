@@ -1,0 +1,13 @@
+{
+  "name": "catatan",
+  "version": "1.0.0",
+  "description": "Aplikasi catatan seperti Notes di Mac",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.8.2"
+  }
+}
