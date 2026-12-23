@@ -71,7 +71,11 @@
       </div>
     </header>
     <div id="stamp"></div>
-    <div id="editor" contenteditable="true" spellcheck="true" aria-label="Isi catatan" data-i18n-aria="noteBody"></div>
+    <div id="edwrap">
+      <div id="gutter" aria-hidden="true"><div id="gutter-in"></div></div>
+      <div id="editor" contenteditable="true" spellcheck="true" aria-label="Isi catatan" data-i18n-aria="noteBody"></div>
+    </div>
+    <div id="linebar" aria-live="off"></div>
     <div id="empty"><div data-i18n="noneSelected">Tidak ada catatan dipilih</div></div>
   </main>
 </div>
@@ -104,5 +108,6 @@
 <script src="i18n.js"></script>
 <script src="app.js"></script>
 <script src="extras.js"></script>
+<script src="lines.js"></script>
 </body>
 </html>

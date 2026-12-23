@@ -72,7 +72,14 @@ button{cursor:pointer;border:0;background:none}
 .sep{width:1px;height:18px;background:var(--line);margin:0 6px}
 .ed-actions{display:flex;align-items:center;gap:4px}
 #stamp{text-align:center;color:var(--muted);font-size:12px;padding:14px 0 0}
-#editor{flex:1;overflow:auto;padding:14px clamp(20px,6vw,64px) 80px;outline:none;font-size:16px;line-height:1.5;caret-color:var(--accent)}
+#edwrap{flex:1;display:flex;min-height:0;position:relative}
+#gutter{flex:none;width:46px;overflow:hidden;position:relative;border-right:1px solid var(--line);user-select:none;-webkit-user-select:none;pointer-events:none}
+#gutter-in{position:relative;width:100%}
+#gutter .ln{position:absolute;left:0;right:8px;display:flex;align-items:center;justify-content:flex-end;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted);opacity:.75}
+#gutter .ln.cur{color:var(--accent);opacity:1;font-weight:600}
+#linebar{padding:5px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+#app.no-note #edwrap,#app.no-note #linebar{visibility:hidden}
+#editor{position:relative;flex:1;min-width:0;overflow:auto;padding:14px clamp(20px,6vw,64px) 80px 16px;outline:none;font-size:16px;line-height:1.5;caret-color:var(--accent)}
 #editor h1{font-size:28px;line-height:1.2;margin:.2em 0 .3em}
 #editor h2{font-size:22px;line-height:1.25;margin:.8em 0 .3em}
 #editor h3{font-size:18px;line-height:1.3;margin:.7em 0 .3em}
