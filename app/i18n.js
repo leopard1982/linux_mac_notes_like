@@ -23,7 +23,7 @@ const D = {
     cPermTitle: 'Hapus permanen?', cPermMsg: 'Catatan ini akan dihapus selamanya dan tidak bisa dipulihkan.', cPermOk: 'Hapus Permanen',
     cDelTitle: 'Hapus catatan?', cDelMsg: 'Catatan akan dipindahkan ke "Baru Dihapus".',
     cFolderTitle: 'Hapus folder "{name}"?', cFolderMsg: 'Catatan di dalamnya akan dipindahkan ke folder Catatan.', cFolderOk: 'Hapus Folder',
-    exported: '{n} catatan diekspor', saved: 'Tersimpan', exportFail: 'Ekspor gagal: '
+    exported: '{n} catatan diekspor', saved: 'Tersimpan', lineOf: 'Baris {cur} dari {total}', lineTotal: '{total} baris', exportFail: 'Ekspor gagal: '
   },
   en: {
     locale: 'en-US', appName: 'Notes',
@@ -47,7 +47,7 @@ const D = {
     cPermTitle: 'Delete permanently?', cPermMsg: 'This note will be deleted forever and cannot be recovered.', cPermOk: 'Delete Permanently',
     cDelTitle: 'Delete note?', cDelMsg: 'The note will be moved to "Recently Deleted".',
     cFolderTitle: 'Delete folder "{name}"?', cFolderMsg: 'Notes inside will be moved to the Notes folder.', cFolderOk: 'Delete Folder',
-    exported: '{n} notes exported', saved: 'Saved', exportFail: 'Export failed: '
+    exported: '{n} notes exported', saved: 'Saved', lineOf: 'Line {cur} of {total}', lineTotal: '{total} lines', exportFail: 'Export failed: '
   }
 };
 let lang = 'id';
