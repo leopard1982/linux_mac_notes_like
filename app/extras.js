@@ -74,6 +74,86 @@ function setupExport() {
     'ul[data-checklist=true] li[data-checked=true]{color:#888;text-decoration:line-through}</style></head><body>' + clean(n) + '</body></html>';
   const content = (n, f) => f === 'md' ? toMd(clean(n)) : f === 'txt' ? (n.text || '') : htmlDoc(n);
 
+
+  /* ---- DOCX: HTML catatan -> WordprocessingML (paragraf, heading, daftar, centang, gambar) ---- */
+  async function toDocx(n) {
+    const box = document.createElement('div'); box.innerHTML = clean(n);
+    const images = []; let body = '';
+    const X = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const run = (text, f) => '<w:r><w:rPr>' + (f.b ? '<w:b/>' : '') + (f.i ? '<w:i/>' : '') + (f.s ? '<w:strike/>' : '') +
+      (f.link ? '<w:color w:val="0A64D8"/>' : '') + (f.u || f.link ? '<w:u w:val="single"/>' : '') + (f.sz ? '<w:sz w:val="' + f.sz + '"/>' : '') +
+      '</w:rPr><w:t xml:space="preserve">' + X(text) + '</w:t></w:r>';
+    const imgRun = async el => {
+      const m = /^data:image\/(png|jpe?g|gif);base64,(.+)$/i.exec(el.getAttribute('src') || ''); if (!m) return '';
+      const ext = m[1].toLowerCase().replace('jpg', 'jpeg');
+      const im = new Image(); im.src = el.getAttribute('src');
+      try { await im.decode(); } catch (e) { return ''; }
+      let w = im.naturalWidth || 400, h = im.naturalHeight || 300; const max = 600;
+      if (w > max) { h = h * max / w; w = max; }
+      const id = 'rIdImg' + (images.length + 1), name = 'image' + (images.length + 1) + '.' + ext;
+      images.push({ id, name, ext, data: m[2] });
+      const cx = Math.round(w * 9525), cy = Math.round(h * 9525), k = images.length;
+      return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + k + '" name="Gambar ' + k + '"/>' +
+        '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + k + '" name="' + name + '"/><pic:cNvPicPr/></pic:nvPicPr>' +
+        '<pic:blipFill><a:blip r:embed="' + id + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm>' +
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+    };
+    const BLOCK = /^(DIV|P|H[1-6]|UL|OL|LI|BLOCKQUOTE|PRE)$/;
+    // inline content of a node -> runs
+    async function inl(node, f) {
+      let out = '';
+      for (const c of node.childNodes) {
+        if (c.nodeType === 3) { if (c.textContent) out += run(c.textContent, f); continue; }
+        if (c.nodeType !== 1) continue;
+        const t = c.tagName;
+        if (t === 'BR') { out += '<w:r><w:br/></w:r>'; continue; }
+        if (t === 'IMG') { out += await imgRun(c); continue; }
+        if (BLOCK.test(t)) continue;
+        const g = { ...f };
+        if (t === 'B' || t === 'STRONG') g.b = true;
+        if (t === 'I' || t === 'EM') g.i = true;
+        if (t === 'U') g.u = true;
+        if (t === 'S' || t === 'STRIKE' || t === 'DEL') g.s = true;
+        if (t === 'A') g.link = true;
+        out += await inl(c, g);
+      }
+      return out;
+    }
+    const para = (runs, o = {}) => '<w:p><w:pPr>' + (o.keep ? '<w:keepNext/>' : '') +
+      (o.ind ? '<w:ind w:left="' + o.ind + '" w:hanging="' + (o.hang || 0) + '"/>' : '') + '</w:pPr>' + runs + '</w:p>';
+    async function blocks(node, level) {
+      let loose = '';
+      const flush = async () => { if (loose) { body += para(loose); loose = ''; } };
+      for (const c of node.childNodes) {
+        if (c.nodeType === 3) { if (c.textContent.trim()) loose += run(c.textContent, {}); continue; }
+        if (c.nodeType !== 1) continue;
+        const t = c.tagName;
+        if (!BLOCK.test(t)) { loose += await inl({ childNodes: [c] }, {}); continue; }
+        await flush();
+        if (/^H[1-6]$/.test(t)) { body += para(await inl(c, { b: true, sz: { H1: 40, H2: 32, H3: 28 }[t] || 26 }), { keep: true }); continue; }
+        if (t === 'UL' || t === 'OL') { await list(c, level); continue; }
+        const hasBlock = [...c.children].some(k => BLOCK.test(k.tagName));
+        if (hasBlock) { await blocks(c, level); continue; }
+        body += para(await inl(c, {}), { ind: level ? 360 * level : 0 });
+      }
+      await flush();
+    }
+    async function list(l, level) {
+      const check = l.classList.contains('checklist') || l.dataset.checklist === 'true';
+      let i = 0;
+      for (const li of [...l.children].filter(k => k.tagName === 'LI')) {
+        i++;
+        const mark = check ? (li.dataset.checked === 'true' ? '☑ ' : '☐ ') : l.tagName === 'OL' ? i + '. ' : '• ';
+        const clone = li.cloneNode(true); clone.querySelectorAll('ul,ol').forEach(k => k.remove());
+        body += para(run(mark, {}) + await inl(clone, { s: check && li.dataset.checked === 'true' }), { ind: 360 * (level + 1), hang: 280 });
+        for (const k of [...li.children].filter(k => k.tagName === 'UL' || k.tagName === 'OL')) await list(k, level + 1);
+      }
+    }
+    await blocks(box, 0);
+    if (!body) body = para(run(n.text || '', {}));
+    return { body, images, title: n.title || '' };
+  }
+
   const toastMsg = t => { const el = $('#toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2600); };
 
   eb.onclick = e => {
@@ -105,7 +185,7 @@ function setupExport() {
         if (r && r.ok) toastMsg(t('exported', { n: files.length - 1 }));
       } else {
         const n = api().current(); if (!n) return;
-        const r = await ns.exportFile({ name: safe(n.title), format: f, content: f === 'pdf' ? htmlDoc(n) : content(n, f) });
+        const r = await ns.exportFile({ name: safe(n.title), format: f, content: f === 'pdf' ? htmlDoc(n) : f === 'docx' ? await toDocx(n) : content(n, f) });
         if (r && r.ok) toastMsg(t('saved'));
       }
     } catch (err) { toastMsg(t('exportFail') + (err.message || err)); }
