@@ -30,18 +30,25 @@ ipcMain.handle('notes:del', (_e, kind, id) => {
 });
 
 /* ---- export ---- */
-const EXT = { md: 'md', html: 'html', pdf: 'pdf', txt: 'txt' };
+const EXT = { md: 'md', html: 'html', pdf: 'pdf', txt: 'txt', docx: 'docx' };
+const { buildDocx } = require('./lib/docx');
+const os = require('os');
 ipcMain.handle('export:file', async (_e, { name, format, content }) => {
-  const ext = EXT[format]; if (!ext || typeof content !== 'string') throw new Error(L[lang].fmt);
+  const ext = EXT[format]; if (!ext || (ext === 'docx' ? !content || typeof content.body !== 'string' : typeof content !== 'string')) throw new Error(L[lang].fmt);
   const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), String(name).slice(0, 80) + '.' + ext), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
   if (r.canceled || !r.filePath) return { ok: false };
   if (ext === 'pdf') {
+    // Load from a temp file: a data: URL breaks (ERR_INVALID_URL) once the note holds large images.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'catatan-pdf-'));
+    const tmp = path.join(dir, 'note.html');
+    fs.writeFileSync(tmp, content, 'utf8');
     const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false } });
     try {
-      await w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(content));
+      await w.loadFile(tmp);
       fs.writeFileSync(r.filePath, await w.webContents.printToPDF({ printBackground: true, pageSize: 'A4' }));
-    } finally { w.destroy(); }
-  } else fs.writeFileSync(r.filePath, content, 'utf8');
+    } finally { w.destroy(); fs.rmSync(dir, { recursive: true, force: true }); }
+  } else if (ext === 'docx') fs.writeFileSync(r.filePath, buildDocx(content));
+  else fs.writeFileSync(r.filePath, content, 'utf8');
   return { ok: true, path: r.filePath };
 });
 ipcMain.handle('export:all', async (_e, files) => {
