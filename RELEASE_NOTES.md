@@ -1,5 +1,15 @@
 # Catatan Rilis
 
+## v1.1.0 (28 Desember 2026)
+
+- **Splash screen** 5 detik saat aplikasi dibuka: nama, versi, pembuat, dan hak cipta (2026, otomatis menjadi "2026 - tahun berjalan" setelah 2026).
+- **Tentang** di sidebar, tampilannya sama dengan splash, ditambah tautan *By Me A Cup of Coffee* ke ko-fi.com/suryo_adhy.
+- **Urutan folder** bisa digeser lewat handle `⋮⋮` (kecuali Baru Dihapus).
+- **Urutan catatan** bisa digeser lewat handle, dan catatan bisa ditarik ke folder lain di sidebar. Urutan manual tidak berubah saat catatan diedit; catatan baru muncul paling atas.
+- **Konfirmasi** sebelum memindahkan catatan ke folder lain (lewat tarik maupun pilihan folder).
+- **Menu titik tiga (⋯)** di setiap folder: Ganti Nama dan Hapus folder (folder bawaan hanya bisa diganti nama).
+- README: ajakan membelikan secangkir kopi.
+
 ## v1.0.0 (23 Desember 2026)
 
 Rilis pertama aplikasi **Catatan**, aplikasi catatan desktop bergaya Apple Notes.

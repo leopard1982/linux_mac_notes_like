@@ -79,6 +79,8 @@ GitHub Actions menerbitkan versi baru setiap kali tag `v*` di-push.
 
 Semuanya ada di `~/.local/share/catatan-data/catatan.json`. Salin file itu dan Anda sudah punya cadangan. File ditulis dulu ke file sementara baru ditukar, jadi menutup aplikasi di tengah penyimpanan tidak akan merusaknya.
 
+Geser handle `⋮⋮` untuk mengubah urutan folder dan catatan. Tarik catatan ke sebuah folder di sidebar untuk memindahkannya (akan ada konfirmasi).
+
 Pintasan: `Ctrl/Cmd+N` catatan baru, `Ctrl/Cmd+F` cari, `Tab` / `Shift+Tab` menjorok dan membatalkan jorok di daftar, dan `Ctrl/Cmd+B/I/U` untuk format teks.
 
 ## Perlu diketahui
@@ -95,6 +97,10 @@ Kodenya kecil dan tanpa framework. `main.js` sisi Electron (penyimpanan, ekspor,
 Menambah bahasa cukup dengan satu objek baru di `app/i18n.js` dan satu tombol di pilihan `#lang` pada `app/index.html`. Teks menu ada di `main.js`.
 
 Tangkapan layar dan demo di atas memakai catatan contoh, bukan catatan sungguhan. Riwayat rilis ada di [RELEASE_NOTES.md](RELEASE_NOTES.md).
+
+## Dukung saya
+
+Aplikasi ini gratis. Kalau bermanfaat, boleh belikan saya secangkir kopi: [ko-fi.com/suryo_adhy](https://ko-fi.com/suryo_adhy) ☕
 
 ## Lisensi
 

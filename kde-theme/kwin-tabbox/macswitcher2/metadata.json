@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "KWin/WindowSwitcher",
+    "KPlugin": {
+        "Description": "macOS Cmd+Tab style app switcher: a row of large icons",
+        "Icon": "preferences-system-windows-switcher-icons",
+        "Id": "macswitcher2",
+        "License": "GPL",
+        "Name": "macOS Switcher"
+    },
+    "X-Plasma-API": "declarativeappletscript"
+}

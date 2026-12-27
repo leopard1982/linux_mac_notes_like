@@ -27,6 +27,10 @@
         <button data-lang="id" role="radio" title="Bahasa Indonesia"><span>🇮🇩 Indonesia</span></button>
         <button data-lang="en" role="radio" title="English"><span>🇬🇧 English</span></button>
       </div>
+      <button id="about-btn" class="about-btn" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></svg>
+        <span data-i18n="about">Tentang</span>
+      </button>
     </div>
   </aside>
 
@@ -71,7 +75,11 @@
       </div>
     </header>
     <div id="stamp"></div>
-    <div id="editor" contenteditable="true" spellcheck="true" aria-label="Isi catatan" data-i18n-aria="noteBody"></div>
+    <div id="edwrap">
+      <div id="gutter" aria-hidden="true"><div id="gutter-in"></div></div>
+      <div id="editor" contenteditable="true" spellcheck="true" aria-label="Isi catatan" data-i18n-aria="noteBody"></div>
+    </div>
+    <div id="linebar" aria-live="off"></div>
     <div id="empty"><div data-i18n="noneSelected">Tidak ada catatan dipilih</div></div>
   </main>
 </div>
@@ -96,13 +104,18 @@
   <button data-f="md">Markdown (.md)</button>
   <button data-f="html">HTML (.html)</button>
   <button data-f="pdf">PDF (.pdf)</button>
+  <button data-f="docx">Word (.docx)</button>
   <button data-f="txt" data-i18n="txt">Teks biasa (.txt)</button>
   <div class="sep-line"></div>
   <button data-f="all" data-i18n="exportAll">Ekspor semua catatan…</button>
 </div>
+<div id="about-dlg" class="overlay" hidden><div class="card about" role="dialog" aria-modal="true" aria-label="About"></div></div>
+<div id="splash" class="overlay" role="status"><div class="card about"></div></div>
 <div id="toast" role="status"></div>
 <script src="i18n.js"></script>
+<script src="about.js"></script>
 <script src="app.js"></script>
 <script src="extras.js"></script>
+<script src="lines.js"></script>
 </body>
 </html>

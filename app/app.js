@@ -18,7 +18,7 @@ function toast(msg) {
 function safeHtml(n) {
   if (window.DOMPurify) {
     return DOMPurify.sanitize(n.html || '', {
-      FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'img', 'iframe'],
+      FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'iframe'],
       FORBID_ATTR: ['style', 'class', 'id']
     });
   }
@@ -26,6 +26,39 @@ function safeHtml(n) {
   (n.text || '').split('\n').forEach(l => { const p = document.createElement('p'); p.textContent = l; box.appendChild(p); });
   return box.innerHTML;
 }
+
+// images are allowed only when embedded (data:image); remote/file images are dropped
+const IMG_OK = /^data:image\/(png|jpe?g|gif|webp);base64,/i;
+if (window.DOMPurify) DOMPurify.addHook('afterSanitizeAttributes', node => {
+  if (node.tagName === 'IMG' && !IMG_OK.test(node.getAttribute('src') || '')) node.remove();
+});
+
+// shrink big screenshots so notes stay light: max 1600px, PNG unless it gets heavy
+async function imageToDataUrl(file) {
+  if (file.type === 'image/gif' && file.size < 3e6) {
+    return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+  }
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  let url = c.toDataURL('image/png');
+  if (url.length > 900000) {
+    const j = document.createElement('canvas'); j.width = c.width; j.height = c.height;
+    const x = j.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, j.width, j.height); x.drawImage(c, 0, 0);
+    url = j.toDataURL('image/jpeg', 0.85);
+  }
+  return url;
+}
+async function insertImages(files) {
+  for (const f of files) {
+    try { document.execCommand('insertImage', false, await imageToDataUrl(f)); }
+    catch (e) { toast('Gagal menempel gambar'); }
+  }
+  syncFromEditor();
+}
+const imgFiles = dt => [...(dt && dt.files || [])].filter(f => /^image\/(png|jpe?g|gif|webp)$/.test(f.type));
 
 // after sanitizing, "class" is stripped; restore the checklist marker from data attribute
 function restoreChecklists(root) {
@@ -111,6 +144,7 @@ function newNote() {
   leaveNote();
   const f = (state.folder === 'all' || state.folder === 'trash') ? DEFAULT_FOLDER : state.folder;
   const n = { id: uid(), html: '<h1><br></h1>', text: '', title: '', preview: '', folder: f, pinned: false, deleted: false, created: Date.now(), updated: Date.now() };
+  n.order = Math.min(-Date.now(), ...[...state.notes.values()].map(x => ord(x)));
   state.notes.set(n.id, n);
   if (state.folder === 'trash') state.folder = 'all';
   $('#search').value = ''; state.q = '';
@@ -124,7 +158,7 @@ function newNote() {
 function leaveNote() {
   const n = cur();
   if (!n) return;
-  if (!n.text.trim() && !n.deleted) {
+  if (!n.text.trim() && !/<img\s/i.test(n.html || '') && !n.deleted) {
     clearTimeout(pending.get(n.id)); pending.delete(n.id);
     state.notes.delete(n.id);
     if (store) store.remove('notes', n.id);
@@ -140,32 +174,95 @@ function visibleNotes() {
       if (state.folder !== 'all' && n.folder !== state.folder) return false;
     }
     return !q || (n.text || '').toLowerCase().includes(q) || (n.title || '').toLowerCase().includes(q);
-  }).sort((a, b) => b.updated - a.updated);
+  }).sort(state.folder === 'trash' ? (a, b) => delTime(b) - delTime(a) : (a, b) => ord(a) - ord(b));
+}
+
+/* ---------- urutan manual (drag & drop) ---------- */
+// Notes: smaller "order" = higher in the list. Older data has none: fall back to newest-first (-updated).
+const ord = n => n.order !== undefined ? n.order : -(n.created || n.updated || 0);
+const DEF_ORD_KEY = 'catatan.defFolderOrder';
+const defOrd = () => { const v = parseFloat(localStorage.getItem(DEF_ORD_KEY)); return isNaN(v) ? 0 : v; };
+const fOrd = f => f.builtin ? defOrd() : (f.order !== undefined ? f.order : f.created || 0);
+// Order value that puts an item between its two neighbours (null = no neighbour on that side).
+function between(prev, next) {
+  if (prev === null && next === null) return 0;
+  if (prev === null) return next - 1;
+  if (next === null) return prev + 1;
+  return (prev + next) / 2;
+}
+// Move `id` next to `targetId` (after=true: below it). `list` is the current sequence, `get` reads an item's order,
+// `set` writes it. When float gaps get too small, the whole list is renumbered.
+function reorder(list, id, targetId, after, get, set) {
+  if (id === targetId) return false;
+  const rest = list.filter(x => x.id !== id), moved = list.find(x => x.id === id);
+  let at = rest.findIndex(x => x.id === targetId); if (at < 0 || !moved) return false;
+  if (after) at++;
+  const p = rest[at - 1], n = rest[at];
+  const pv = p ? get(p) : null, nv = n ? get(n) : null;
+  if (pv !== null && nv !== null && nv - pv < 0.001) {
+    rest.splice(at, 0, moved);
+    rest.forEach((x, i) => set(x, i));
+  } else set(moved, between(pv, nv));
+  return true;
+}
+let dragged = null; // { kind: 'note'|'folder', id }
+function dropPos(e, row) { const r = row.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; }
+function clearDrop() { document.querySelectorAll('.drop-before,.drop-after,.drop-into').forEach(x => x.classList.remove('drop-before', 'drop-after', 'drop-into')); }
+function makeHandle(row, kind, id) {
+  const h = document.createElement('span'); h.className = 'handle'; h.textContent = '⋮⋮'; h.title = t('dragHandle');
+  h.setAttribute('aria-label', t('dragHandle'));
+  h.draggable = true; // the handle itself is dragged (buttons are unreliable drag sources); the row is its drag image
+  h.addEventListener('dragstart', e => {
+    e.stopPropagation();
+    dragged = { kind, id }; row.classList.add('dragging'); hoverHide();
+    e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id);
+    const r = row.getBoundingClientRect(); e.dataTransfer.setDragImage(row, e.clientX - r.left, e.clientY - r.top);
+  });
+  h.addEventListener('dragend', () => { dragged = null; row.classList.remove('dragging'); clearDrop(); });
+  return h;
 }
 
 /* ---------- rendering ---------- */
-function allFolders() { return [{ id: DEFAULT_FOLDER, name: t('defFolder'), builtin: true }, ...state.folders.sort((a, b) => a.created - b.created)]; }
+const DEF_NAME_KEY = 'catatan.defFolderName';
+const defName = () => localStorage.getItem(DEF_NAME_KEY) || t('defFolder');
+function allFolders() { return [{ id: DEFAULT_FOLDER, name: defName(), builtin: true }, ...state.folders].sort((a, b) => fOrd(a) - fOrd(b) || (a.created || 0) - (b.created || 0)); }
 
 function renderFolders() {
   foldersEl.textContent = '';
   const live = [...state.notes.values()].filter(n => !n.deleted);
   const count = f => f === 'all' ? live.length : f === 'trash' ? [...state.notes.values()].filter(n => n.deleted).length : live.filter(n => n.folder === f).length;
-  const add = (id, name, ico, x) => {
+  const add = (id, name, ico, x, sortable) => {
     const b = document.createElement('button');
     b.className = 'folder' + (state.folder === id ? ' on' : '');
+    b.dataset.fid = id;
     b.innerHTML = '<span class="ico"></span><span class="name"></span><span class="num"></span>';
     b.children[0].textContent = ico; b.children[1].textContent = name; b.children[2].textContent = count(id);
     b.onclick = () => selectFolder(id);
+    if (sortable) b.insertBefore(makeHandle(b, 'folder', id), b.firstChild);
+    if (id !== 'all' && id !== 'trash') { // drop targets: another folder (reorder) or a note (move)
+      b.addEventListener('dragover', e => {
+        if (!dragged) return;
+        if (dragged.kind === 'folder' && dragged.id !== id) { e.preventDefault(); clearDrop(); b.classList.add(dropPos(e, b) ? 'drop-after' : 'drop-before'); }
+        else if (dragged.kind === 'note') { e.preventDefault(); clearDrop(); b.classList.add('drop-into'); }
+      });
+      b.addEventListener('dragleave', () => b.classList.remove('drop-before', 'drop-after', 'drop-into'));
+      b.addEventListener('drop', e => {
+        if (!dragged) return; e.preventDefault();
+        const d = dragged, after = dropPos(e, b); clearDrop(); dragged = null;
+        if (d.kind === 'folder') dropFolder(d.id, id, after); else moveNoteTo(state.notes.get(d.id), id);
+      });
+    }
     if (x) {
-      const xb = document.createElement('span'); xb.className = 'x'; xb.textContent = '×'; xb.title = t('delFolderTip');
-      xb.onclick = e => { e.stopPropagation(); deleteFolder(id); };
+      const xb = document.createElement('span'); xb.className = 'x'; xb.textContent = '⋯'; xb.title = t('moreTip');
+      xb.setAttribute('role', 'button'); xb.setAttribute('aria-label', t('moreTip'));
+      xb.onclick = e => { e.stopPropagation(); folderMenu(xb, id); };
       b.appendChild(xb);
     }
     foldersEl.appendChild(b);
   };
   add('all', t('allNotes'), '🗒', false);
   const line = document.createElement('div'); line.className = 'sep-line'; foldersEl.appendChild(line);
-  allFolders().forEach(f => add(f.id, f.name, '📁', !f.builtin));
+  allFolders().forEach(f => add(f.id, f.name, '📁', true, true));
   const line2 = line.cloneNode(); foldersEl.appendChild(line2);
   add('trash', t('deleted'), '🗑', false);
 
@@ -190,13 +287,16 @@ function renderList() {
   if (state.folder === 'trash' && items.length) { const hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = t('trashInfo', { n: TRASH_DAYS }); listEl.appendChild(hint); }
   const groups = []; const idx = new Map();
   const g = label => { if (!idx.has(label)) { idx.set(label, []); groups.push(label); } return idx.get(label); };
-  items.filter(n => n.pinned && state.folder !== 'trash').forEach(n => g(t('pinned')).push(n));
-  items.filter(n => !(n.pinned && state.folder !== 'trash')).forEach(n => g(bucket(n.updated)).push(n));
+  const isTrash = state.folder === 'trash';
+  const pins = isTrash ? [] : items.filter(n => n.pinned);
+  pins.forEach(n => g(t('pinned')).push(n));
+  items.filter(n => isTrash || !n.pinned).forEach(n => g(pins.length ? t('others') : '').push(n));
   groups.forEach(label => {
-    const h = document.createElement('div'); h.className = 'group'; h.textContent = label; listEl.appendChild(h);
+    if (label) { const h = document.createElement('div'); h.className = 'group'; h.textContent = label; listEl.appendChild(h); }
     idx.get(label).forEach(n => {
       const b = document.createElement('button');
       b.className = 'note' + (n.id === state.id ? ' on' : '');
+      b.dataset.nid = n.id; b.dataset.pinned = n.pinned ? '1' : '';
       b.innerHTML = '<div class="t"></div><div class="m"><span class="d"></span><span class="p"></span></div>';
       b.querySelector('.t').textContent = n.title || t('untitled');
       b.querySelector('.d').textContent = fmtDate(n.updated);
@@ -210,6 +310,7 @@ function renderList() {
         x.onmouseenter = hoverHide;
         b.appendChild(x);
       }
+      if (!isTrash) { b.classList.add('has-handle'); b.appendChild(makeHandle(b, 'note', n.id)); }
       b.onmouseenter = () => hoverShow(b, n);
       b.onmouseleave = hoverHide;
       if (state.folder === 'all') {
@@ -220,6 +321,44 @@ function renderList() {
       listEl.appendChild(b);
     });
   });
+}
+
+listEl.addEventListener('dragover', e => {
+  if (!dragged || dragged.kind !== 'note') return;
+  const row = e.target.closest && e.target.closest('.note[data-nid]');
+  const src = state.notes.get(dragged.id);
+  clearDrop();
+  if (!row || row.dataset.nid === dragged.id || !src || !!row.dataset.pinned !== !!src.pinned) return; // reorder only inside the same group
+  e.preventDefault(); row.classList.add(dropPos(e, row) ? 'drop-after' : 'drop-before');
+});
+listEl.addEventListener('drop', e => {
+  if (!dragged || dragged.kind !== 'note') return;
+  const row = e.target.closest && e.target.closest('.note[data-nid]');
+  if (!row) return; e.preventDefault();
+  const id = dragged.id, after = dropPos(e, row), target = row.dataset.nid; clearDrop(); dragged = null;
+  const src = state.notes.get(id); if (!src) return;
+  const list = visibleNotes().filter(n => !!n.pinned === !!src.pinned);
+  const touched = [];
+  if (reorder(list, id, target, after, ord, (n, v) => { n.order = v; touched.push(n); })) { touched.forEach(n => store.save('notes', n)); renderList(); }
+});
+
+function dropFolder(id, targetId, after) {
+  const list = allFolders(), touched = [];
+  const ok = reorder(list, id, targetId, after, fOrd, (f, v) => { if (f.builtin) localStorage.setItem(DEF_ORD_KEY, String(v)); else { f.order = v; touched.push(f); } });
+  if (!ok) return;
+  touched.forEach(f => store.save('folders', f));
+  renderAll();
+}
+
+async function moveNoteTo(n, folderId) {
+  if (!n || n.deleted || n.folder === folderId) return false;
+  const f = allFolders().find(x => x.id === folderId); if (!f) return false;
+  const ok = await confirmDialog(t('cMoveTitle'), t('cMoveMsg', { note: n.title || t('untitled'), folder: f.name }), t('cMoveOk'), true);
+  if (!ok) return false;
+  n.folder = folderId; store.save('notes', n);
+  if (state.folder !== 'all' && n.id === state.id) { state.id = null; ed.innerHTML = ''; const next = visibleNotes()[0]; if (next && window.innerWidth > 860) openNote(next.id); else app.dataset.view = 'list'; }
+  renderAll(); toast(t('moved'));
+  return true;
 }
 
 function renderHeader() {
@@ -289,6 +428,7 @@ function syncFromEditor() {
   const n = cur(); if (!n || n.deleted) return;
   // keep checklist marker through sanitizing
   ed.querySelectorAll('ul.checklist').forEach(u => u.dataset.checklist = 'true');
+  if (n.order === undefined) n.order = ord(n);
   n.html = ed.innerHTML;
   n.text = ed.innerText;
   const ls = lines(n.text);
@@ -327,8 +467,18 @@ function closest(node, sel) {
 }
 ed.addEventListener('paste', e => { // paste as plain text to keep notes clean
   e.preventDefault();
-  const t = (e.clipboardData || window.clipboardData).getData('text/plain');
-  document.execCommand('insertText', false, t);
+  const cd = e.clipboardData || window.clipboardData;
+  const t = cd.getData('text/plain');
+  if (t) document.execCommand('insertText', false, t);
+  const imgs = imgFiles(cd);
+  if (imgs.length) insertImages(imgs);
+});
+ed.addEventListener('dragover', e => { if (imgFiles(e.dataTransfer).length) e.preventDefault(); });
+ed.addEventListener('drop', e => {
+  const imgs = imgFiles(e.dataTransfer);
+  if (!imgs.length) return;
+  e.preventDefault();
+  insertImages(imgs);
 });
 
 function exec(cmd, val) { ed.focus(); document.execCommand(cmd, false, val); syncFromEditor(); updateToolbar(); }
@@ -372,10 +522,15 @@ $('#back-list').onclick = () => { leaveNote(); state.id = null; app.dataset.view
 $('#search').addEventListener('input', e => { state.q = e.target.value; renderList(); });
 
 $('#pin').onclick = () => { const n = cur(); if (!n) return; n.pinned = !n.pinned; store.save('notes', n); renderList(); renderHeader(); };
-$('#move').onchange = e => { const n = cur(); if (!n) return; n.folder = e.target.value; store.save('notes', n); renderAll(); toast(t('moved')); };
-function confirmDialog(title, msg, okLabel) {
+$('#move').onchange = async e => {
+  const n = cur(); if (!n) return;
+  const to = e.target.value;
+  if (!await moveNoteTo(n, to)) e.target.value = n.folder; // cancelled: put the selector back
+};
+function confirmDialog(title, msg, okLabel, neutral) {
   return new Promise(res => {
     const box = $('#confirm'), ok = $('#c-ok'), cancel = $('#c-cancel');
+    ok.classList.toggle('danger', !neutral); ok.classList.toggle('primary', !!neutral);
     $('#c-title').textContent = title; $('#c-msg').textContent = msg; ok.textContent = okLabel || t('delete');
     box.hidden = false; cancel.focus();
     const done = v => {
@@ -424,25 +579,58 @@ $('#restore').onclick = () => {
 
 (() => {
   const dlg = $('#folder-dlg'), form = dlg.querySelector('form'), input = $('#folder-name'), ok = $('#fd-ok'), err = $('#fd-err');
+  let renaming = null;
   const check = () => {
     const v = input.value.trim();
-    const dup = allFolders().some(f => f.name.toLowerCase() === v.toLowerCase());
+    const dup = allFolders().some(f => f.id !== (renaming && renaming.id) && f.name.toLowerCase() === v.toLowerCase());
     err.hidden = !(v && dup); err.textContent = dup ? t('dupFolder') : '';
     ok.disabled = !v || dup;
   };
-  const close = () => { dlg.hidden = true; input.value = ''; };
-  $('#add-folder').onclick = () => { input.value = ''; check(); dlg.hidden = false; input.focus(); };
+  const setMode = r => {
+    renaming = r;
+    $('#fd-title').textContent = t(r ? 'renameTitle' : 'newFolder');
+    dlg.querySelector('.muted').textContent = t(r ? 'renameDesc' : 'fdDesc');
+    ok.textContent = t(r ? 'save' : 'create');
+  };
+  const close = () => { dlg.hidden = true; input.value = ''; renaming = null; };
+  $('#add-folder').onclick = () => { setMode(null); input.value = ''; check(); dlg.hidden = false; input.focus(); };
+  window.renameFolder = id => {
+    const f = allFolders().find(x => x.id === id); if (!f) return;
+    setMode(f); input.value = f.name; check(); dlg.hidden = false; input.focus(); input.select();
+  };
   input.addEventListener('input', check);
   $('#fd-cancel').onclick = close;
   dlg.addEventListener('mousedown', e => { if (e.target === dlg) close(); });
   dlg.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   form.addEventListener('submit', e => {
     e.preventDefault(); check(); if (ok.disabled) return;
+    if (renaming) {
+      const name = input.value.trim(), r = renaming;
+      if (r.builtin) localStorage.setItem(DEF_NAME_KEY, name);
+      else { const f = state.folders.find(x => x.id === r.id); if (f) { f.name = name; store.save('folders', f); } }
+      close(); renderAll(); toast(t('folderRenamed', { name })); return;
+    }
     const f = { id: 'f' + uid(), name: input.value.trim(), created: Date.now() };
     state.folders.push(f); store.save('folders', f);
     close(); selectFolder(f.id); toast(t('folderCreated', { name: f.name }));
   });
 })();
+
+function folderMenu(anchor, id) {
+  document.querySelectorAll('.fmenu').forEach(m => m.remove());
+  const m = document.createElement('div'); m.className = 'fmenu';
+  const item = (label, fn, cls) => { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = e => { e.stopPropagation(); close(); fn(); }; m.appendChild(b); };
+  item(t('rename'), () => window.renameFolder(id));
+  if (id !== DEFAULT_FOLDER) item(t('delFolderTip'), () => deleteFolder(id), 'danger');
+  document.body.appendChild(m);
+  const r = anchor.getBoundingClientRect();
+  m.style.left = Math.min(r.left, innerWidth - m.offsetWidth - 8) + 'px';
+  m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + 'px';
+  const off = e => { if (!m.contains(e.target)) close(); };
+  const key = e => { if (e.key === 'Escape') close(); };
+  function close() { m.remove(); document.removeEventListener('mousedown', off, true); document.removeEventListener('keydown', key, true); }
+  setTimeout(() => { document.addEventListener('mousedown', off, true); document.addEventListener('keydown', key, true); }, 0);
+}
 
 async function deleteFolder(id) {
   const f = state.folders.find(x => x.id === id); if (!f) return;
