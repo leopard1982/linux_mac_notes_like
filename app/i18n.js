@@ -24,7 +24,7 @@ const D = {
     cDelTitle: 'Hapus catatan?', cDelMsg: 'Catatan akan dipindahkan ke "Baru Dihapus".',
     cFolderTitle: 'Hapus folder "{name}"?', cFolderMsg: 'Catatan di dalamnya akan dipindahkan ke folder Catatan.', cFolderOk: 'Hapus Folder',
     exported: '{n} catatan diekspor', saved: 'Tersimpan', lineOf: 'Baris {cur} dari {total}', lineTotal: '{total} baris', exportFail: 'Ekspor gagal: ',
-    about: 'Tentang', others: 'Lainnya', close: 'Tutup', coffee: 'By Me A Cup of Coffee', dragHandle: 'Geser untuk mengubah urutan',
+    about: 'Tentang', rename: 'Ganti Nama', renameTitle: 'Ganti Nama Folder', renameDesc: 'Masukkan nama baru untuk folder ini.', save: 'Simpan', folderRenamed: 'Folder diganti nama menjadi "{name}"', moreTip: 'Opsi folder', others: 'Lainnya', close: 'Tutup', coffee: 'By Me A Cup of Coffee', dragHandle: 'Geser untuk mengubah urutan',
     cMoveTitle: 'Pindahkan catatan?', cMoveMsg: 'Pindahkan "{note}" ke folder "{folder}"?', cMoveOk: 'Pindahkan'
   },
   en: {
@@ -50,7 +50,7 @@ const D = {
     cDelTitle: 'Delete note?', cDelMsg: 'The note will be moved to "Recently Deleted".',
     cFolderTitle: 'Delete folder "{name}"?', cFolderMsg: 'Notes inside will be moved to the Notes folder.', cFolderOk: 'Delete Folder',
     exported: '{n} notes exported', saved: 'Saved', lineOf: 'Line {cur} of {total}', lineTotal: '{total} lines', exportFail: 'Export failed: ',
-    about: 'About', others: 'Others', close: 'Close', coffee: 'By Me A Cup of Coffee', dragHandle: 'Drag to reorder',
+    about: 'About', rename: 'Rename', renameTitle: 'Rename Folder', renameDesc: 'Enter a new name for this folder.', save: 'Save', folderRenamed: 'Folder renamed to "{name}"', moreTip: 'Folder options', others: 'Others', close: 'Close', coffee: 'By Me A Cup of Coffee', dragHandle: 'Drag to reorder',
     cMoveTitle: 'Move note?', cMoveMsg: 'Move "{note}" to the folder "{folder}"?', cMoveOk: 'Move'
   }
 };

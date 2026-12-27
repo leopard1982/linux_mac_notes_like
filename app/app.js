@@ -224,7 +224,9 @@ function makeHandle(row, kind, id) {
 }
 
 /* ---------- rendering ---------- */
-function allFolders() { return [{ id: DEFAULT_FOLDER, name: t('defFolder'), builtin: true }, ...state.folders].sort((a, b) => fOrd(a) - fOrd(b) || (a.created || 0) - (b.created || 0)); }
+const DEF_NAME_KEY = 'catatan.defFolderName';
+const defName = () => localStorage.getItem(DEF_NAME_KEY) || t('defFolder');
+function allFolders() { return [{ id: DEFAULT_FOLDER, name: defName(), builtin: true }, ...state.folders].sort((a, b) => fOrd(a) - fOrd(b) || (a.created || 0) - (b.created || 0)); }
 
 function renderFolders() {
   foldersEl.textContent = '';
@@ -252,15 +254,16 @@ function renderFolders() {
       });
     }
     if (x) {
-      const xb = document.createElement('span'); xb.className = 'x'; xb.textContent = '×'; xb.title = t('delFolderTip');
-      xb.onclick = e => { e.stopPropagation(); deleteFolder(id); };
+      const xb = document.createElement('span'); xb.className = 'x'; xb.textContent = '⋯'; xb.title = t('moreTip');
+      xb.setAttribute('role', 'button'); xb.setAttribute('aria-label', t('moreTip'));
+      xb.onclick = e => { e.stopPropagation(); folderMenu(xb, id); };
       b.appendChild(xb);
     }
     foldersEl.appendChild(b);
   };
   add('all', t('allNotes'), '🗒', false);
   const line = document.createElement('div'); line.className = 'sep-line'; foldersEl.appendChild(line);
-  allFolders().forEach(f => add(f.id, f.name, '📁', !f.builtin, true));
+  allFolders().forEach(f => add(f.id, f.name, '📁', true, true));
   const line2 = line.cloneNode(); foldersEl.appendChild(line2);
   add('trash', t('deleted'), '🗑', false);
 
@@ -577,25 +580,58 @@ $('#restore').onclick = () => {
 
 (() => {
   const dlg = $('#folder-dlg'), form = dlg.querySelector('form'), input = $('#folder-name'), ok = $('#fd-ok'), err = $('#fd-err');
+  let renaming = null;
   const check = () => {
     const v = input.value.trim();
-    const dup = allFolders().some(f => f.name.toLowerCase() === v.toLowerCase());
+    const dup = allFolders().some(f => f.id !== (renaming && renaming.id) && f.name.toLowerCase() === v.toLowerCase());
     err.hidden = !(v && dup); err.textContent = dup ? t('dupFolder') : '';
     ok.disabled = !v || dup;
   };
-  const close = () => { dlg.hidden = true; input.value = ''; };
-  $('#add-folder').onclick = () => { input.value = ''; check(); dlg.hidden = false; input.focus(); };
+  const setMode = r => {
+    renaming = r;
+    $('#fd-title').textContent = t(r ? 'renameTitle' : 'newFolder');
+    dlg.querySelector('.muted').textContent = t(r ? 'renameDesc' : 'fdDesc');
+    ok.textContent = t(r ? 'save' : 'create');
+  };
+  const close = () => { dlg.hidden = true; input.value = ''; renaming = null; };
+  $('#add-folder').onclick = () => { setMode(null); input.value = ''; check(); dlg.hidden = false; input.focus(); };
+  window.renameFolder = id => {
+    const f = allFolders().find(x => x.id === id); if (!f) return;
+    setMode(f); input.value = f.name; check(); dlg.hidden = false; input.focus(); input.select();
+  };
   input.addEventListener('input', check);
   $('#fd-cancel').onclick = close;
   dlg.addEventListener('mousedown', e => { if (e.target === dlg) close(); });
   dlg.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   form.addEventListener('submit', e => {
     e.preventDefault(); check(); if (ok.disabled) return;
+    if (renaming) {
+      const name = input.value.trim(), r = renaming;
+      if (r.builtin) localStorage.setItem(DEF_NAME_KEY, name);
+      else { const f = state.folders.find(x => x.id === r.id); if (f) { f.name = name; store.save('folders', f); } }
+      close(); renderAll(); toast(t('folderRenamed', { name })); return;
+    }
     const f = { id: 'f' + uid(), name: input.value.trim(), created: Date.now() };
     state.folders.push(f); store.save('folders', f);
     close(); selectFolder(f.id); toast(t('folderCreated', { name: f.name }));
   });
 })();
+
+function folderMenu(anchor, id) {
+  document.querySelectorAll('.fmenu').forEach(m => m.remove());
+  const m = document.createElement('div'); m.className = 'fmenu';
+  const item = (label, fn, cls) => { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = e => { e.stopPropagation(); close(); fn(); }; m.appendChild(b); };
+  item(t('rename'), () => window.renameFolder(id));
+  if (id !== DEFAULT_FOLDER) item(t('delFolderTip'), () => deleteFolder(id), 'danger');
+  document.body.appendChild(m);
+  const r = anchor.getBoundingClientRect();
+  m.style.left = Math.min(r.left, innerWidth - m.offsetWidth - 8) + 'px';
+  m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + 'px';
+  const off = e => { if (!m.contains(e.target)) close(); };
+  const key = e => { if (e.key === 'Escape') close(); };
+  function close() { m.remove(); document.removeEventListener('mousedown', off, true); document.removeEventListener('keydown', key, true); }
+  setTimeout(() => { document.addEventListener('mousedown', off, true); document.addEventListener('keydown', key, true); }, 0);
+}
 
 async function deleteFolder(id) {
   const f = state.folders.find(x => x.id === id); if (!f) return;
