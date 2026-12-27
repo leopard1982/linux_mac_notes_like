@@ -192,3 +192,34 @@ button{cursor:pointer;border:0;background:none}
 .note:hover .pd{display:grid}
 .note .pd:hover{background:rgba(217,48,37,.14)}
 .note.trashrow .t{padding-right:30px}
+
+/* splash + about */
+#splash{z-index:100;background:var(--bg);backdrop-filter:none;transition:opacity .35s}
+#splash.out{opacity:0;pointer-events:none}
+#splash .card{background:none;border:0;box-shadow:none;animation:none}
+.card.about{text-align:center;width:min(340px,100%)}
+.about .ab-logo{display:block;margin:4px auto 10px;border-radius:20px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.about .ab-title{font-size:22px;margin:0 0 10px}
+.about p{margin:3px 0;font-size:14px}
+.about .ab-ver{font-weight:600}
+.about .ab-by,.about .ab-copy{color:var(--muted);font-size:13px}
+.about .ab-bar{height:3px;border-radius:3px;background:var(--field);margin:22px auto 0;width:180px;overflow:hidden}
+.about .ab-bar::after{content:"";display:block;height:100%;background:var(--accent);transform-origin:left;animation:fill var(--ms,5s) linear forwards}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.about .ab-coffee{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:8px 16px;border-radius:999px;background:var(--field);color:var(--text);text-decoration:none;font-weight:600}
+.about .ab-coffee:hover{background:var(--hover);box-shadow:inset 0 0 0 1px var(--line)}
+.about-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:5px;border-radius:8px;font-size:12px;color:var(--muted)}
+.about-btn:hover{color:var(--text);background:var(--hover)}
+
+/* drag & drop */
+.handle{flex:none;display:inline-grid;place-items:center;width:16px;height:22px;color:var(--muted);opacity:.45;cursor:grab;user-select:none;font-size:13px;letter-spacing:-2px;line-height:1}
+.handle:hover,.folder:hover .handle,.note:hover .handle{opacity:1}
+.handle:active{cursor:grabbing}
+.folder .handle{margin-left:-4px;margin-right:-2px}
+.note.has-handle{padding-left:26px}
+.note .handle{position:absolute;left:4px;top:50%;margin-top:-11px}
+.dragging{opacity:.4}
+.drop-before{box-shadow:0 -2px 0 0 var(--accent)}
+.drop-after{box-shadow:0 2px 0 0 var(--accent)}
+.folder.drop-into{background:var(--sel);color:var(--selText);box-shadow:inset 0 0 0 2px var(--accent)}
+#confirm .row button.primary{background:var(--accent);color:#000;font-weight:600}

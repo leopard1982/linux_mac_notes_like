@@ -144,6 +144,7 @@ function newNote() {
   leaveNote();
   const f = (state.folder === 'all' || state.folder === 'trash') ? DEFAULT_FOLDER : state.folder;
   const n = { id: uid(), html: '<h1><br></h1>', text: '', title: '', preview: '', folder: f, pinned: false, deleted: false, created: Date.now(), updated: Date.now() };
+  n.order = Math.min(-Date.now(), ...[...state.notes.values()].map(x => ord(x)));
   state.notes.set(n.id, n);
   if (state.folder === 'trash') state.folder = 'all';
   $('#search').value = ''; state.q = '';
@@ -173,22 +174,83 @@ function visibleNotes() {
       if (state.folder !== 'all' && n.folder !== state.folder) return false;
     }
     return !q || (n.text || '').toLowerCase().includes(q) || (n.title || '').toLowerCase().includes(q);
-  }).sort((a, b) => b.updated - a.updated);
+  }).sort(state.folder === 'trash' ? (a, b) => delTime(b) - delTime(a) : (a, b) => ord(a) - ord(b));
+}
+
+/* ---------- urutan manual (drag & drop) ---------- */
+// Notes: smaller "order" = higher in the list. Older data has none: fall back to newest-first (-updated).
+const ord = n => n.order !== undefined ? n.order : -(n.created || n.updated || 0);
+const DEF_ORD_KEY = 'catatan.defFolderOrder';
+const defOrd = () => { const v = parseFloat(localStorage.getItem(DEF_ORD_KEY)); return isNaN(v) ? 0 : v; };
+const fOrd = f => f.builtin ? defOrd() : (f.order !== undefined ? f.order : f.created || 0);
+// Order value that puts an item between its two neighbours (null = no neighbour on that side).
+function between(prev, next) {
+  if (prev === null && next === null) return 0;
+  if (prev === null) return next - 1;
+  if (next === null) return prev + 1;
+  return (prev + next) / 2;
+}
+// Move `id` next to `targetId` (after=true: below it). `list` is the current sequence, `get` reads an item's order,
+// `set` writes it. When float gaps get too small, the whole list is renumbered.
+function reorder(list, id, targetId, after, get, set) {
+  if (id === targetId) return false;
+  const rest = list.filter(x => x.id !== id), moved = list.find(x => x.id === id);
+  let at = rest.findIndex(x => x.id === targetId); if (at < 0 || !moved) return false;
+  if (after) at++;
+  const p = rest[at - 1], n = rest[at];
+  const pv = p ? get(p) : null, nv = n ? get(n) : null;
+  if (pv !== null && nv !== null && nv - pv < 0.001) {
+    rest.splice(at, 0, moved);
+    rest.forEach((x, i) => set(x, i));
+  } else set(moved, between(pv, nv));
+  return true;
+}
+let dragged = null; // { kind: 'note'|'folder', id }
+function dropPos(e, row) { const r = row.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; }
+function clearDrop() { document.querySelectorAll('.drop-before,.drop-after,.drop-into').forEach(x => x.classList.remove('drop-before', 'drop-after', 'drop-into')); }
+function makeHandle(row, kind, id) {
+  const h = document.createElement('span'); h.className = 'handle'; h.textContent = '⋮⋮'; h.title = t('dragHandle');
+  h.setAttribute('aria-label', t('dragHandle'));
+  h.onmousedown = () => { row.draggable = true; };
+  h.onmouseup = () => { row.draggable = false; };
+  h.onclick = e => e.stopPropagation();
+  row.addEventListener('dragstart', e => {
+    if (!row.draggable) return;
+    dragged = { kind, id }; row.classList.add('dragging'); hoverHide();
+    e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id);
+  });
+  row.addEventListener('dragend', () => { dragged = null; row.draggable = false; row.classList.remove('dragging'); clearDrop(); });
+  return h;
 }
 
 /* ---------- rendering ---------- */
-function allFolders() { return [{ id: DEFAULT_FOLDER, name: t('defFolder'), builtin: true }, ...state.folders.sort((a, b) => a.created - b.created)]; }
+function allFolders() { return [{ id: DEFAULT_FOLDER, name: t('defFolder'), builtin: true }, ...state.folders].sort((a, b) => fOrd(a) - fOrd(b) || (a.created || 0) - (b.created || 0)); }
 
 function renderFolders() {
   foldersEl.textContent = '';
   const live = [...state.notes.values()].filter(n => !n.deleted);
   const count = f => f === 'all' ? live.length : f === 'trash' ? [...state.notes.values()].filter(n => n.deleted).length : live.filter(n => n.folder === f).length;
-  const add = (id, name, ico, x) => {
+  const add = (id, name, ico, x, sortable) => {
     const b = document.createElement('button');
     b.className = 'folder' + (state.folder === id ? ' on' : '');
+    b.dataset.fid = id;
     b.innerHTML = '<span class="ico"></span><span class="name"></span><span class="num"></span>';
     b.children[0].textContent = ico; b.children[1].textContent = name; b.children[2].textContent = count(id);
     b.onclick = () => selectFolder(id);
+    if (sortable) b.insertBefore(makeHandle(b, 'folder', id), b.firstChild);
+    if (id !== 'all' && id !== 'trash') { // drop targets: another folder (reorder) or a note (move)
+      b.addEventListener('dragover', e => {
+        if (!dragged) return;
+        if (dragged.kind === 'folder' && dragged.id !== id) { e.preventDefault(); clearDrop(); b.classList.add(dropPos(e, b) ? 'drop-after' : 'drop-before'); }
+        else if (dragged.kind === 'note') { e.preventDefault(); clearDrop(); b.classList.add('drop-into'); }
+      });
+      b.addEventListener('dragleave', () => b.classList.remove('drop-before', 'drop-after', 'drop-into'));
+      b.addEventListener('drop', e => {
+        if (!dragged) return; e.preventDefault();
+        const d = dragged, after = dropPos(e, b); clearDrop(); dragged = null;
+        if (d.kind === 'folder') dropFolder(d.id, id, after); else moveNoteTo(state.notes.get(d.id), id);
+      });
+    }
     if (x) {
       const xb = document.createElement('span'); xb.className = 'x'; xb.textContent = '×'; xb.title = t('delFolderTip');
       xb.onclick = e => { e.stopPropagation(); deleteFolder(id); };
@@ -198,7 +260,7 @@ function renderFolders() {
   };
   add('all', t('allNotes'), '🗒', false);
   const line = document.createElement('div'); line.className = 'sep-line'; foldersEl.appendChild(line);
-  allFolders().forEach(f => add(f.id, f.name, '📁', !f.builtin));
+  allFolders().forEach(f => add(f.id, f.name, '📁', !f.builtin, true));
   const line2 = line.cloneNode(); foldersEl.appendChild(line2);
   add('trash', t('deleted'), '🗑', false);
 
@@ -223,13 +285,16 @@ function renderList() {
   if (state.folder === 'trash' && items.length) { const hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = t('trashInfo', { n: TRASH_DAYS }); listEl.appendChild(hint); }
   const groups = []; const idx = new Map();
   const g = label => { if (!idx.has(label)) { idx.set(label, []); groups.push(label); } return idx.get(label); };
-  items.filter(n => n.pinned && state.folder !== 'trash').forEach(n => g(t('pinned')).push(n));
-  items.filter(n => !(n.pinned && state.folder !== 'trash')).forEach(n => g(bucket(n.updated)).push(n));
+  const isTrash = state.folder === 'trash';
+  const pins = isTrash ? [] : items.filter(n => n.pinned);
+  pins.forEach(n => g(t('pinned')).push(n));
+  items.filter(n => isTrash || !n.pinned).forEach(n => g(pins.length ? t('others') : '').push(n));
   groups.forEach(label => {
-    const h = document.createElement('div'); h.className = 'group'; h.textContent = label; listEl.appendChild(h);
+    if (label) { const h = document.createElement('div'); h.className = 'group'; h.textContent = label; listEl.appendChild(h); }
     idx.get(label).forEach(n => {
       const b = document.createElement('button');
       b.className = 'note' + (n.id === state.id ? ' on' : '');
+      b.dataset.nid = n.id; b.dataset.pinned = n.pinned ? '1' : '';
       b.innerHTML = '<div class="t"></div><div class="m"><span class="d"></span><span class="p"></span></div>';
       b.querySelector('.t').textContent = n.title || t('untitled');
       b.querySelector('.d').textContent = fmtDate(n.updated);
@@ -243,6 +308,7 @@ function renderList() {
         x.onmouseenter = hoverHide;
         b.appendChild(x);
       }
+      if (!isTrash) { b.classList.add('has-handle'); b.appendChild(makeHandle(b, 'note', n.id)); }
       b.onmouseenter = () => hoverShow(b, n);
       b.onmouseleave = hoverHide;
       if (state.folder === 'all') {
@@ -253,6 +319,44 @@ function renderList() {
       listEl.appendChild(b);
     });
   });
+}
+
+listEl.addEventListener('dragover', e => {
+  if (!dragged || dragged.kind !== 'note') return;
+  const row = e.target.closest && e.target.closest('.note[data-nid]');
+  const src = state.notes.get(dragged.id);
+  clearDrop();
+  if (!row || row.dataset.nid === dragged.id || !src || !!row.dataset.pinned !== !!src.pinned) return; // reorder only inside the same group
+  e.preventDefault(); row.classList.add(dropPos(e, row) ? 'drop-after' : 'drop-before');
+});
+listEl.addEventListener('drop', e => {
+  if (!dragged || dragged.kind !== 'note') return;
+  const row = e.target.closest && e.target.closest('.note[data-nid]');
+  if (!row) return; e.preventDefault();
+  const id = dragged.id, after = dropPos(e, row), target = row.dataset.nid; clearDrop(); dragged = null;
+  const src = state.notes.get(id); if (!src) return;
+  const list = visibleNotes().filter(n => !!n.pinned === !!src.pinned);
+  const touched = [];
+  if (reorder(list, id, target, after, ord, (n, v) => { n.order = v; touched.push(n); })) { touched.forEach(n => store.save('notes', n)); renderList(); }
+});
+
+function dropFolder(id, targetId, after) {
+  const list = allFolders(), touched = [];
+  const ok = reorder(list, id, targetId, after, fOrd, (f, v) => { if (f.builtin) localStorage.setItem(DEF_ORD_KEY, String(v)); else { f.order = v; touched.push(f); } });
+  if (!ok) return;
+  touched.forEach(f => store.save('folders', f));
+  renderAll();
+}
+
+async function moveNoteTo(n, folderId) {
+  if (!n || n.deleted || n.folder === folderId) return false;
+  const f = allFolders().find(x => x.id === folderId); if (!f) return false;
+  const ok = await confirmDialog(t('cMoveTitle'), t('cMoveMsg', { note: n.title || t('untitled'), folder: f.name }), t('cMoveOk'), true);
+  if (!ok) return false;
+  n.folder = folderId; store.save('notes', n);
+  if (state.folder !== 'all' && n.id === state.id) { state.id = null; ed.innerHTML = ''; const next = visibleNotes()[0]; if (next && window.innerWidth > 860) openNote(next.id); else app.dataset.view = 'list'; }
+  renderAll(); toast(t('moved'));
+  return true;
 }
 
 function renderHeader() {
@@ -322,6 +426,7 @@ function syncFromEditor() {
   const n = cur(); if (!n || n.deleted) return;
   // keep checklist marker through sanitizing
   ed.querySelectorAll('ul.checklist').forEach(u => u.dataset.checklist = 'true');
+  if (n.order === undefined) n.order = ord(n);
   n.html = ed.innerHTML;
   n.text = ed.innerText;
   const ls = lines(n.text);
@@ -415,10 +520,15 @@ $('#back-list').onclick = () => { leaveNote(); state.id = null; app.dataset.view
 $('#search').addEventListener('input', e => { state.q = e.target.value; renderList(); });
 
 $('#pin').onclick = () => { const n = cur(); if (!n) return; n.pinned = !n.pinned; store.save('notes', n); renderList(); renderHeader(); };
-$('#move').onchange = e => { const n = cur(); if (!n) return; n.folder = e.target.value; store.save('notes', n); renderAll(); toast(t('moved')); };
-function confirmDialog(title, msg, okLabel) {
+$('#move').onchange = async e => {
+  const n = cur(); if (!n) return;
+  const to = e.target.value;
+  if (!await moveNoteTo(n, to)) e.target.value = n.folder; // cancelled: put the selector back
+};
+function confirmDialog(title, msg, okLabel, neutral) {
   return new Promise(res => {
     const box = $('#confirm'), ok = $('#c-ok'), cancel = $('#c-cancel');
+    ok.classList.toggle('danger', !neutral); ok.classList.toggle('primary', !!neutral);
     $('#c-title').textContent = title; $('#c-msg').textContent = msg; ok.textContent = okLabel || t('delete');
     box.hidden = false; cancel.focus();
     const done = v => {

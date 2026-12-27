@@ -79,6 +79,8 @@ A GitHub Action publishes a new version whenever a `v*` tag is pushed.
 
 They're all in `~/.local/share/catatan-data/catatan.json`. Copy that file and you have a backup. The file is written to a temporary file first and then swapped in, so closing the app mid-save won't corrupt it.
 
+Drag the `⋮⋮` handle to reorder folders and notes. Drag a note onto a folder in the sidebar to move it (you'll be asked to confirm).
+
 Shortcuts: `Ctrl/Cmd+N` new note, `Ctrl/Cmd+F` search, `Tab` / `Shift+Tab` indent and outdent in lists, and the usual `Ctrl/Cmd+B/I/U` for formatting.
 
 ## Good to know
@@ -95,6 +97,10 @@ The code is small and has no framework. `main.js` is the Electron side (storage,
 Adding a language means adding one object to `app/i18n.js` and one button to the `#lang` switch in `app/index.html`. The menu text lives in `main.js`.
 
 Screenshots and the demo above use sample notes, not real ones. Release history is in [RELEASE_NOTES.md](RELEASE_NOTES.md) (Indonesian).
+
+## Support
+
+This app is free. If it's useful to you, you're welcome to buy me a cup of coffee: [ko-fi.com/suryo_adhy](https://ko-fi.com/suryo_adhy) ☕
 
 ## License
 

@@ -93,6 +93,7 @@ function buildMenu() {
   { role: 'viewMenu' }
   ]));
 }
+ipcMain.handle('app:info', () => ({ version: require('./package.json').version }));
 ipcMain.handle('lang:set', (_e, l) => { if (L[l] && l !== lang) { lang = l; buildMenu(); } return true; });
 
 app.whenReady().then(() => { createWindow(); buildMenu(); });

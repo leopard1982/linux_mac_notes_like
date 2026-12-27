@@ -27,6 +27,10 @@
         <button data-lang="id" role="radio" title="Bahasa Indonesia"><span>🇮🇩 Indonesia</span></button>
         <button data-lang="en" role="radio" title="English"><span>🇬🇧 English</span></button>
       </div>
+      <button id="about-btn" class="about-btn" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></svg>
+        <span data-i18n="about">Tentang</span>
+      </button>
     </div>
   </aside>
 
@@ -105,8 +109,11 @@
   <div class="sep-line"></div>
   <button data-f="all" data-i18n="exportAll">Ekspor semua catatan…</button>
 </div>
+<div id="about-dlg" class="overlay" hidden><div class="card about" role="dialog" aria-modal="true" aria-label="About"></div></div>
+<div id="splash" class="overlay" role="status"><div class="card about"></div></div>
 <div id="toast" role="status"></div>
 <script src="i18n.js"></script>
+<script src="about.js"></script>
 <script src="app.js"></script>
 <script src="extras.js"></script>
 <script src="lines.js"></script>
