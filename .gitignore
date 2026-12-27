@@ -2,3 +2,5 @@ node_modules/
 *.tmp
 .DS_Store
 dist/
+packaging/flatpak/.flatpak-builder/
+apt-repo/
