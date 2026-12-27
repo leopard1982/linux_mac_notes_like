@@ -211,15 +211,14 @@ function clearDrop() { document.querySelectorAll('.drop-before,.drop-after,.drop
 function makeHandle(row, kind, id) {
   const h = document.createElement('span'); h.className = 'handle'; h.textContent = '⋮⋮'; h.title = t('dragHandle');
   h.setAttribute('aria-label', t('dragHandle'));
-  h.onmousedown = () => { row.draggable = true; };
-  h.onmouseup = () => { row.draggable = false; };
-  h.onclick = e => e.stopPropagation();
-  row.addEventListener('dragstart', e => {
-    if (!row.draggable) return;
+  h.draggable = true; // the handle itself is dragged (buttons are unreliable drag sources); the row is its drag image
+  h.addEventListener('dragstart', e => {
+    e.stopPropagation();
     dragged = { kind, id }; row.classList.add('dragging'); hoverHide();
     e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id);
+    const r = row.getBoundingClientRect(); e.dataTransfer.setDragImage(row, e.clientX - r.left, e.clientY - r.top);
   });
-  row.addEventListener('dragend', () => { dragged = null; row.draggable = false; row.classList.remove('dragging'); clearDrop(); });
+  h.addEventListener('dragend', () => { dragged = null; row.classList.remove('dragging'); clearDrop(); });
   return h;
 }
 
