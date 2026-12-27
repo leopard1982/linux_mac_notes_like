@@ -7,6 +7,8 @@ PKG=notes-for-linux
 VER=$(sed -n 's/^  "version": "\(.*\)",/\1/p' package.json | head -1)
 ARCH=$(dpkg --print-architecture)
 ELECTRON=node_modules/electron/dist
+# npm may skip Electron's post-install download (it is missing from the lockfile's install-script flags)
+[ -x "$ELECTRON/electron" ] || node node_modules/electron/install.js
 [ -x "$ELECTRON/electron" ] || { echo "Electron not found: run 'npm ci' first" >&2; exit 1; }
 
 ROOT=dist/deb-root

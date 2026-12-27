@@ -77,7 +77,7 @@ GitHub Actions menerbitkan versi baru setiap kali tag `v*` di-push.
 
 ## Pasang sebagai paket
 
-Setiap rilis punya file `.deb` di [halaman Releases](https://github.com/leopard1982/linux_mac_notes_like/releases): `sudo apt install ./notes-for-linux_*_amd64.deb`. Untuk membuatnya sendiri: `npm ci && sh packaging/build-deb.sh`. Resep Snap (`snap/`) dan Flatpak (`packaging/flatpak/`) juga sudah disertakan.
+Setiap rilis punya file `.deb` di [halaman Releases](https://github.com/leopard1982/linux_mac_notes_like/releases): `sudo apt install ./notes-for-linux_*_amd64.deb`. Untuk membuatnya sendiri: `npm ci && sh packaging/build-deb.sh` (perlu Node.js). Resep Snap (`snap/`) dan Flatpak (`packaging/flatpak/`) juga sudah disertakan.
 
 ## Catatan Anda
 

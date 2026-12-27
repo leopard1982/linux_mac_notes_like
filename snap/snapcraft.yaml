@@ -34,6 +34,7 @@ parts:
       craftctl set version="$(sed -n 's/^  "version": "\(.*\)",/\1/p' package.json | head -1)"
     override-build: |
       npm ci
+      [ -x node_modules/electron/dist/electron ] || node node_modules/electron/install.js
       D="$CRAFT_PART_INSTALL/opt/notes-for-linux"
       mkdir -p "$D/resources/app" "$CRAFT_PART_INSTALL/bin" "$CRAFT_PART_INSTALL/usr/share/applications" "$CRAFT_PART_INSTALL/meta/gui"
       cp -a node_modules/electron/dist/. "$D"/

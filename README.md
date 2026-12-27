@@ -77,7 +77,7 @@ A GitHub Action publishes a new version whenever a `v*` tag is pushed.
 
 ## Install as a package
 
-Every release has a `.deb` on the [Releases page](https://github.com/leopard1982/linux_mac_notes_like/releases): `sudo apt install ./notes-for-linux_*_amd64.deb`. To build it yourself: `npm ci && sh packaging/build-deb.sh`. Snap (`snap/`) and Flatpak (`packaging/flatpak/`) recipes are included too.
+Every release has a `.deb` on the [Releases page](https://github.com/leopard1982/linux_mac_notes_like/releases): `sudo apt install ./notes-for-linux_*_amd64.deb`. To build it yourself: `npm ci && sh packaging/build-deb.sh` (needs Node.js). Snap (`snap/`) and Flatpak (`packaging/flatpak/`) recipes are included too.
 
 ## Your notes
 
