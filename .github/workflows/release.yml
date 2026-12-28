@@ -80,6 +80,8 @@ jobs:
           gh release download --pattern '*.deb' --dir all --clobber || true
       - uses: actions/download-artifact@v4
         with: { name: deb, path: all }
+      - name: Install apt-utils (apt-ftparchive)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils
       - name: Build and sign the repository
         run: |
           echo "$GPG_PRIVATE_KEY" | gpg --batch --import
