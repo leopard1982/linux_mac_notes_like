@@ -1,0 +1,58 @@
+name: notes-for-linux
+title: Notes For Linux
+base: core24
+adopt-info: app
+summary: Apple Notes-style desktop notes app
+description: |
+  Three-pane notes app with rich text, folders, drag and drop ordering,
+  Indonesian/English interface and export to Markdown, HTML, PDF and DOCX.
+  This app is free; support: https://ko-fi.com/suryo_adhy
+license: MIT
+grade: stable
+confinement: strict
+platforms:
+  amd64:
+    build-on: [amd64]
+    build-for: [amd64]
+
+apps:
+  notes-for-linux:
+    command: bin/notes-for-linux --no-sandbox   # the snap itself is the sandbox
+    extensions: [gnome]
+    desktop: usr/share/applications/notes-for-linux.desktop
+    plugs: [desktop, desktop-legacy, x11, wayland, unity7, opengl, network, audio-playback, browser-support, home]
+    environment:
+      TMPDIR: $XDG_RUNTIME_DIR
+
+parts:
+  app:
+    plugin: nil
+    source: .
+    build-snaps: [node/20/stable]
+    build-packages: [libgtk-3-0t64, libnss3, libxss1, libxtst6, libnotify4]
+    stage-packages: [libnss3, libxss1, libxtst6, libnotify4, libatspi2.0-0t64, libsecret-1-0, libasound2t64, xdg-utils]
+    override-pull: |
+      craftctl default
+      craftctl set version="$(sed -n 's/^  "version": "\(.*\)",/\1/p' package.json | head -1)"
+    override-build: |
+      npm ci
+      [ -x node_modules/electron/dist/electron ] || node node_modules/electron/install.js
+      D="$CRAFT_PART_INSTALL/opt/notes-for-linux"
+      mkdir -p "$D/resources/app" "$CRAFT_PART_INSTALL/bin" "$CRAFT_PART_INSTALL/usr/share/applications" "$CRAFT_PART_INSTALL/meta/gui"
+      cp -a node_modules/electron/dist/. "$D"/
+      rm -f "$D/resources/default_app.asar"
+      mv "$D/electron" "$D/notes-for-linux"
+      cp -a main.js preload.js package.json app lib "$D/resources/app/"
+      ln -sf ../opt/notes-for-linux/notes-for-linux "$CRAFT_PART_INSTALL/bin/notes-for-linux"
+      cp app/icon.png "$CRAFT_PART_INSTALL/meta/gui/icon.png"
+      cat > "$CRAFT_PART_INSTALL/usr/share/applications/notes-for-linux.desktop" <<DESK
+      [Desktop Entry]
+      Type=Application
+      Name=Notes For Linux
+      Name[id]=Catatan
+      Exec=notes-for-linux %U
+      Icon=\${SNAP}/meta/gui/icon.png
+      Categories=Utility;TextEditor;
+      Terminal=false
+      DESK
+      sed -i 's/^      //' "$CRAFT_PART_INSTALL/usr/share/applications/notes-for-linux.desktop"

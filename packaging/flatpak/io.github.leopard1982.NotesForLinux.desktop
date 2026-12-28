@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Notes For Linux
+Name[id]=Catatan
+Comment=Apple Notes-style desktop notes app
+Comment[id]=Aplikasi catatan desktop bergaya Apple Notes
+Exec=notes-for-linux %U
+Icon=io.github.leopard1982.NotesForLinux
+Categories=Utility;TextEditor;
+StartupWMClass=Catatan
+Terminal=false

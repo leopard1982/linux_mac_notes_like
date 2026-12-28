@@ -75,6 +75,10 @@ catatan
 
 GitHub Actions menerbitkan versi baru setiap kali tag `v*` di-push.
 
+## Pasang sebagai paket
+
+Setiap rilis punya file `.deb` di [halaman Releases](https://github.com/leopard1982/linux_mac_notes_like/releases): `sudo apt install ./notes-for-linux_*_amd64.deb`. Untuk membuatnya sendiri: `npm ci && sh packaging/build-deb.sh` (perlu Node.js). Resep Snap (`snap/`) dan Flatpak (`packaging/flatpak/`) juga sudah disertakan.
+
 ## Catatan Anda
 
 Semuanya ada di `~/.local/share/catatan-data/catatan.json`. Salin file itu dan Anda sudah punya cadangan. File ditulis dulu ke file sementara baru ditukar, jadi menutup aplikasi di tengah penyimpanan tidak akan merusaknya.

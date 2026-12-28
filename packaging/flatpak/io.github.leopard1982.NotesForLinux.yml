@@ -1,0 +1,50 @@
+app-id: io.github.leopard1982.NotesForLinux
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '25.08'
+command: notes-for-linux
+separate-locales: false
+finish-args:
+  - --share=ipc
+  - --socket=x11
+  - --socket=wayland
+  - --device=dri
+  - --socket=pulseaudio
+  - --share=network
+  # share notes with a non-Flatpak install of the app (main.js stores them here)
+  - --filesystem=~/.local/share/catatan-data
+  - --filesystem=xdg-documents
+modules:
+  - name: notes-for-linux
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/notes-for-linux/resources/app
+      - cp -a electron/. /app/notes-for-linux/
+      - rm -f /app/notes-for-linux/resources/default_app.asar
+      - mv /app/notes-for-linux/electron /app/notes-for-linux/notes-for-linux
+      - cp -a main.js preload.js package.json app lib /app/notes-for-linux/resources/app/
+      - install -Dm755 notes-for-linux.sh /app/bin/notes-for-linux
+      - install -Dm644 packaging/flatpak/io.github.leopard1982.NotesForLinux.desktop /app/share/applications/io.github.leopard1982.NotesForLinux.desktop
+      - install -Dm644 packaging/flatpak/io.github.leopard1982.NotesForLinux.metainfo.xml /app/share/metainfo/io.github.leopard1982.NotesForLinux.metainfo.xml
+      - install -Dm644 app/icon.png /app/share/icons/hicolor/512x512/apps/io.github.leopard1982.NotesForLinux.png
+    sources:
+      - type: dir
+        path: ../..
+      - type: archive
+        url: https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-linux-x64.zip
+        sha256: fac4e412c83c71d4fe78c098aba46486db84e76e7511bce28dfe914ee2c737a3
+        strip-components: 0
+        dest: electron
+        only-arches: [x86_64]
+      - type: archive
+        url: https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-linux-arm64.zip
+        sha256: 95495383472fad0dd0ad369db46ec53b59ec74b47ce44efc3f67011b8b31eecc
+        strip-components: 0
+        dest: electron
+        only-arches: [aarch64]
+      - type: script
+        dest-filename: notes-for-linux.sh
+        commands:
+          - exec zypak-wrapper.sh /app/notes-for-linux/notes-for-linux "$@"
