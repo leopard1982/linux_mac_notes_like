@@ -64,6 +64,9 @@
       </div>
       <div class="ed-actions">
         <select id="move" title="Pindahkan ke folder" aria-label="Pindahkan ke folder" data-i18n-title="moveTo"></select>
+        <button class="icon-btn" id="rec" title="Rekam suara" aria-label="Rekam suara" data-i18n-title="rec" hidden>
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
         <button class="icon-btn" id="export" title="Ekspor" aria-label="Ekspor" data-i18n-title="export" hidden>
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 14v6h14v-6"/></svg>
         </button>
@@ -75,6 +78,7 @@
       </div>
     </header>
     <div id="stamp"></div>
+    <div id="voices" hidden></div>
     <div id="edwrap">
       <div id="gutter" aria-hidden="true"><div id="gutter-in"></div></div>
       <div id="editor" contenteditable="true" spellcheck="true" aria-label="Isi catatan" data-i18n-aria="noteBody"></div>

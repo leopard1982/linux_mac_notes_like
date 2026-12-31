@@ -158,7 +158,7 @@ function newNote() {
 function leaveNote() {
   const n = cur();
   if (!n) return;
-  if (!n.text.trim() && !/<img\s/i.test(n.html || '') && !n.deleted) {
+  if (!n.text.trim() && !/<img\s/i.test(n.html || '') && !(n.voices && n.voices.length) && !(rec && rec.noteId === n.id) && !n.deleted) {
     clearTimeout(pending.get(n.id)); pending.delete(n.id);
     state.notes.delete(n.id);
     if (store) store.remove('notes', n.id);
@@ -302,7 +302,7 @@ function renderList() {
       b.innerHTML = '<div class="t"></div><div class="m"><span class="d"></span><span class="p"></span></div>';
       b.querySelector('.t').textContent = n.title || t('untitled');
       b.querySelector('.d').textContent = fmtDate(n.updated);
-      b.querySelector('.p').textContent = n.preview || t('noExtra');
+      b.querySelector('.p').textContent = n.preview || (n.voices && n.voices.length ? '🎙 ' + n.voices.length : t('noExtra'));
       if (state.folder === 'trash') {
         b.classList.add('trashrow');
         const d = document.createElement('div'); d.className = 'f'; d.textContent = '🗑 ' + t('daysLeft', { n: daysLeft(n) }); b.appendChild(d);
@@ -383,8 +383,82 @@ function renderHeader() {
   $('#pin').title = n && n.pinned ? t('unpin') : t('pin');
   $('#del').title = trash ? t('delPerm') : t('del');
   ed.contentEditable = n && !trash ? 'true' : 'false';
+  $('#rec').hidden = !n || !!trash; $('#rec').classList.toggle('on', !!rec);
+  renderVoices();
   if (n) $('#stamp').textContent = new Date(n.updated).toLocaleString(t('locale'), { dateStyle: 'long', timeStyle: 'short' });
 }
+
+/* ---------- catatan suara (rekaman mikrofon, disimpan di dalam catatan) ---------- */
+const MAX_REC = 300; // detik
+const VOICE_OK = /^data:audio\/(webm|ogg|mp4)[;,]/;
+let rec = null; // { mr, chunks, stream, t0, tick, noteId, cancelled }
+const voicesEl = $('#voices');
+const fmtDur = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function renderVoices() {
+  const n = cur(), list = (n && n.voices) || [], mine = !!(rec && n && rec.noteId === n.id);
+  const key = [n && n.id, n && n.deleted, mine, list.map(v => v.id).join(','), getLang()].join('|');
+  if (voicesEl.dataset.key === key) return; // keep playing audio untouched
+  voicesEl.dataset.key = key; voicesEl.textContent = '';
+  if (mine) {
+    const r = document.createElement('div'); r.className = 'voice recording';
+    r.innerHTML = '<span class="rdot"></span><span class="lbl"></span><span class="time">0:00</span><span class="grow"></span><button type="button" class="vb stop"></button><button type="button" class="vb cancel"></button>';
+    r.querySelector('.lbl').textContent = t('recording');
+    r.querySelector('.stop').textContent = t('recStop'); r.querySelector('.cancel').textContent = t('recCancel');
+    r.querySelector('.stop').onclick = () => stopRec(false); r.querySelector('.cancel').onclick = () => stopRec(true);
+    rec.timeEl = r.querySelector('.time');
+    voicesEl.appendChild(r);
+  }
+  list.forEach(v => {
+    if (!VOICE_OK.test(v.data || '')) return;
+    const r = document.createElement('div'); r.className = 'voice';
+    r.innerHTML = '<span class="mic">🎙</span><audio controls preload="metadata"></audio><span class="meta"></span>';
+    r.querySelector('audio').src = v.data;
+    r.querySelector('.meta').textContent = fmtDur(v.dur) + ' · ' + fmtDate(v.created);
+    if (n && !n.deleted) {
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'vb del'; x.textContent = '✕'; x.title = t('delVoice'); x.setAttribute('aria-label', t('delVoice'));
+      x.onclick = async () => {
+        if (!await confirmDialog(t('cVoiceTitle'), t('cVoiceMsg'), t('delete'))) return;
+        n.voices = (n.voices || []).filter(z => z.id !== v.id); n.updated = Date.now(); store.save('notes', n); renderAll();
+      };
+      r.appendChild(x);
+    }
+    voicesEl.appendChild(r);
+  });
+  voicesEl.hidden = !voicesEl.children.length;
+}
+async function startRec() {
+  const n = cur(); if (!n || n.deleted || rec) return;
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { toast(t('micFail')); return; }
+  const mr = new MediaRecorder(stream);
+  rec = { mr, stream, chunks: [], t0: Date.now(), noteId: n.id, cancelled: false };
+  const r = rec;
+  mr.ondataavailable = e => { if (e.data && e.data.size) r.chunks.push(e.data); };
+  mr.onstop = async () => {
+    clearInterval(r.tick); stream.getTracks().forEach(k => k.stop());
+    if (rec === r) rec = null;
+    const dur = (Date.now() - r.t0) / 1000;
+    if (!r.cancelled && r.chunks.length) {
+      const blob = new Blob(r.chunks, { type: mr.mimeType || 'audio/webm' });
+      const data = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
+      const note = state.notes.get(r.noteId);
+      if (note && !note.deleted && VOICE_OK.test(data)) {
+        note.voices = [...(note.voices || []), { id: uid(), data, dur, created: Date.now() }];
+        note.updated = Date.now(); store.save('notes', note); toast(t('voiceSaved'));
+      }
+    }
+    renderAll();
+  };
+  mr.start();
+  r.tick = setInterval(() => {
+    const s = (Date.now() - r.t0) / 1000;
+    if (r.timeEl) r.timeEl.textContent = fmtDur(s);
+    if (s >= MAX_REC) { toast(t('recMax', { n: MAX_REC / 60 })); stopRec(false); }
+  }, 250);
+  renderAll();
+}
+function stopRec(cancel) { if (!rec || rec.mr.state === 'inactive') return; rec.cancelled = !!cancel; rec.mr.stop(); }
+$('#rec').onclick = () => { if (rec) stopRec(false); else startRec(); };
 
 function renderAll() { renderFolders(); renderList(); renderHeader(); }
 

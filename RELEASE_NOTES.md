@@ -1,5 +1,10 @@
 # Catatan Rilis
 
+## v1.3.0 (31 Desember 2026)
+
+- **Catatan suara**: tombol mikrofon di bilah atas catatan merekam suara (maksimal 5 menit). Rekaman tersimpan di dalam catatan, bisa diputar dari pemutar di atas editor, dan dihapus dengan konfirmasi. Catatan yang hanya berisi rekaman tidak ikut terhapus otomatis, dan baris catatan menampilkan 🎙 jumlah rekaman. Ekspor HTML menyertakan rekaman.
+- Snap: izin `audio-record` ditambahkan agar mikrofon bisa dipakai.
+
 ## v1.2.1 (31 Desember 2026)
 
 - Menu **Arsip** di titik tiga diganti menjadi **Arsipkan Catatan** dan kini meminta konfirmasi sebelum catatan dipindah ke Arsip.

@@ -71,6 +71,10 @@ function createWindow() {
     title: 'Catatan', icon: path.join(__dirname, 'app', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true }
   });
+  // microphone only (voice notes); everything else stays denied
+  const ses = win.webContents.session;
+  ses.setPermissionRequestHandler((_wc, perm, cb, d) => cb(perm === 'media' && (d.mediaTypes || []).every(m => m === 'audio')));
+  ses.setPermissionCheckHandler((_wc, perm) => perm === 'media');
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', e => e.preventDefault());
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
