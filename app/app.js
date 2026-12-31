@@ -648,7 +648,11 @@ function noteMenu(anchor, n) {
   });
   const line = document.createElement('div'); line.className = 'sep-line'; m.appendChild(line);
   const a = document.createElement('button'); a.textContent = t(n.archived ? 'unarchive' : 'archiveAct');
-  a.onclick = e => { e.stopPropagation(); close(); setArchived(n, !n.archived); };
+  a.onclick = async e => {
+    e.stopPropagation(); close();
+    if (n.archived) return setArchived(n, false);
+    if (await confirmDialog(t('cArchTitle'), t('cArchMsg', { note: n.title || t('untitled') }), t('cArchOk'), true)) setArchived(n, true);
+  };
   m.appendChild(a);
   document.body.appendChild(m);
   const r = anchor.getBoundingClientRect();

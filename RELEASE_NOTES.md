@@ -1,5 +1,9 @@
 # Catatan Rilis
 
+## v1.2.1 (31 Desember 2026)
+
+- Menu **Arsip** di titik tiga diganti menjadi **Arsipkan Catatan** dan kini meminta konfirmasi sebelum catatan dipindah ke Arsip.
+
 ## v1.2.0 (31 Desember 2026)
 
 - **Status catatan**: menu titik tiga (⋯) di setiap catatan berisi tiga status: **Open** (merah), **On going** (kuning), dan **Done** (hijau). Catatan baru otomatis berstatus Open, dan warnanya tampil sebagai titik di judul catatan.
