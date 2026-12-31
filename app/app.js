@@ -142,11 +142,11 @@ const cur = () => state.notes.get(state.id);
 
 function newNote() {
   leaveNote();
-  const f = (state.folder === 'all' || state.folder === 'trash') ? DEFAULT_FOLDER : state.folder;
-  const n = { id: uid(), html: '<h1><br></h1>', text: '', title: '', preview: '', folder: f, pinned: false, deleted: false, created: Date.now(), updated: Date.now() };
+  const f = (state.folder === 'all' || state.folder === 'trash' || state.folder === 'archive') ? DEFAULT_FOLDER : state.folder;
+  const n = { id: uid(), html: '<h1><br></h1>', text: '', title: '', preview: '', folder: f, pinned: false, deleted: false, status: 'open', archived: false, created: Date.now(), updated: Date.now() };
   n.order = Math.min(-Date.now(), ...[...state.notes.values()].map(x => ord(x)));
   state.notes.set(n.id, n);
-  if (state.folder === 'trash') state.folder = 'all';
+  if (state.folder === 'trash' || state.folder === 'archive') state.folder = 'all';
   $('#search').value = ''; state.q = '';
   openNote(n.id, true);
   app.dataset.view = 'editor';
@@ -169,8 +169,9 @@ function visibleNotes() {
   const q = state.q.trim().toLowerCase();
   return [...state.notes.values()].filter(n => {
     if (state.folder === 'trash') { if (!n.deleted) return false; }
+    else if (state.folder === 'archive') { if (n.deleted || !n.archived) return false; }
     else {
-      if (n.deleted) return false;
+      if (n.deleted || n.archived) return false;
       if (state.folder !== 'all' && n.folder !== state.folder) return false;
     }
     return !q || (n.text || '').toLowerCase().includes(q) || (n.title || '').toLowerCase().includes(q);
@@ -229,8 +230,8 @@ function allFolders() { return [{ id: DEFAULT_FOLDER, name: defName(), builtin: 
 
 function renderFolders() {
   foldersEl.textContent = '';
-  const live = [...state.notes.values()].filter(n => !n.deleted);
-  const count = f => f === 'all' ? live.length : f === 'trash' ? [...state.notes.values()].filter(n => n.deleted).length : live.filter(n => n.folder === f).length;
+  const live = [...state.notes.values()].filter(n => !n.deleted && !n.archived);
+  const count = f => f === 'all' ? live.length : f === 'trash' ? [...state.notes.values()].filter(n => n.deleted).length : f === 'archive' ? [...state.notes.values()].filter(n => n.archived && !n.deleted).length : live.filter(n => n.folder === f).length;
   const add = (id, name, ico, x, sortable) => {
     const b = document.createElement('button');
     b.className = 'folder' + (state.folder === id ? ' on' : '');
@@ -264,6 +265,7 @@ function renderFolders() {
   const line = document.createElement('div'); line.className = 'sep-line'; foldersEl.appendChild(line);
   allFolders().forEach(f => add(f.id, f.name, '📁', true, true));
   const line2 = line.cloneNode(); foldersEl.appendChild(line2);
+  add('archive', t('archive'), '🗄', false);
   add('trash', t('deleted'), '🗑', false);
 
   const mv = $('#move'); const keep = mv.value;
@@ -274,14 +276,14 @@ function renderFolders() {
 
 function renderList() {
   const items = visibleNotes();
-  const name = state.folder === 'all' ? t('allNotes') : state.folder === 'trash' ? t('deleted') : (allFolders().find(f => f.id === state.folder) || {}).name || t('defFolder');
+  const name = state.folder === 'all' ? t('allNotes') : state.folder === 'trash' ? t('deleted') : state.folder === 'archive' ? t('archive') : (allFolders().find(f => f.id === state.folder) || {}).name || t('defFolder');
   $('#list-title').textContent = name;
   $('#list-count').textContent = t(items.length === 1 ? 'count1' : 'count0', { n: items.length });
   hoverHide(); listEl.textContent = '';
   if (!state.loaded) { listEl.innerHTML = '<div class="blank">' + t('loading') + '</div>'; return; }
   if (!items.length) {
     const b = document.createElement('div'); b.className = 'blank';
-    b.textContent = state.q ? t('noResult') : state.folder === 'trash' ? t('noTrash') : t('noNotes');
+    b.textContent = state.q ? t('noResult') : state.folder === 'trash' ? t('noTrash') : state.folder === 'archive' ? t('noArchive') : t('noNotes');
     listEl.appendChild(b); return;
   }
   if (state.folder === 'trash' && items.length) { const hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = t('trashInfo', { n: TRASH_DAYS }); listEl.appendChild(hint); }
@@ -309,6 +311,15 @@ function renderList() {
         x.onclick = async e => { e.stopPropagation(); hoverHide(); await permDelete(n); };
         x.onmouseenter = hoverHide;
         b.appendChild(x);
+      }
+      if (!isTrash) {
+        const st = noteStatus(n);
+        const dot = document.createElement('span'); dot.className = 'sdot ' + st; dot.title = t('st_' + st); b.querySelector('.t').prepend(dot);
+        const xb = document.createElement('span'); xb.className = 'nx'; xb.textContent = '⋯'; xb.title = t('noteOpts');
+        xb.setAttribute('role', 'button'); xb.setAttribute('aria-label', t('noteOpts'));
+        xb.onclick = e => { e.stopPropagation(); hoverHide(); noteMenu(xb, n); };
+        xb.onmouseenter = hoverHide;
+        b.appendChild(xb);
       }
       if (!isTrash) { b.classList.add('has-handle'); b.appendChild(makeHandle(b, 'note', n.id)); }
       b.onmouseenter = () => hoverShow(b, n);
@@ -616,6 +627,38 @@ $('#restore').onclick = () => {
   });
 })();
 
+const noteStatus = n => (n.status === 'going' || n.status === 'done') ? n.status : 'open';
+function setStatus(n, st) { n.status = st; store.save('notes', n); renderList(); }
+function setArchived(n, on) {
+  n.archived = on; if (on) n.pinned = false;
+  store.save('notes', n);
+  if (n.id === state.id) { state.id = null; ed.innerHTML = ''; const next = visibleNotes()[0]; if (next && window.innerWidth > 860) openNote(next.id); else app.dataset.view = 'list'; }
+  renderAll(); toast(t(on ? 'archivedMsg' : 'unarchivedMsg'));
+}
+function noteMenu(anchor, n) {
+  document.querySelectorAll('.fmenu').forEach(m => m.remove());
+  const m = document.createElement('div'); m.className = 'fmenu';
+  const cs = noteStatus(n);
+  ['open', 'going', 'done'].forEach(st => {
+    const b = document.createElement('button'); b.className = 'st-item';
+    b.innerHTML = '<span class="sdot ' + st + '"></span><span class="lbl"></span><span class="tick"></span>';
+    b.querySelector('.lbl').textContent = t('st_' + st); b.querySelector('.tick').textContent = st === cs ? '✓' : '';
+    b.onclick = e => { e.stopPropagation(); close(); setStatus(n, st); };
+    m.appendChild(b);
+  });
+  const line = document.createElement('div'); line.className = 'sep-line'; m.appendChild(line);
+  const a = document.createElement('button'); a.textContent = t(n.archived ? 'unarchive' : 'archiveAct');
+  a.onclick = e => { e.stopPropagation(); close(); setArchived(n, !n.archived); };
+  m.appendChild(a);
+  document.body.appendChild(m);
+  const r = anchor.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + 'px';
+  const off = e => { if (!m.contains(e.target)) close(); };
+  const key = e => { if (e.key === 'Escape') close(); };
+  function close() { m.remove(); document.removeEventListener('mousedown', off, true); document.removeEventListener('keydown', key, true); }
+  setTimeout(() => { document.addEventListener('mousedown', off, true); document.addEventListener('keydown', key, true); }, 0);
+}
 function folderMenu(anchor, id) {
   document.querySelectorAll('.fmenu').forEach(m => m.remove());
   const m = document.createElement('div'); m.className = 'fmenu';

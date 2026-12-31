@@ -233,3 +233,17 @@ button{cursor:pointer;border:0;background:none}
 .fmenu button:hover{background:var(--hover)}
 .fmenu button.danger{color:#d93025}
 .folder.on .x{opacity:.8}
+
+/* status catatan + menu titik tiga */
+.sdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px;flex:none}
+.sdot.open{background:#e5392f}.sdot.going{background:#f2b705}.sdot.done{background:#2eaa4a}
+.note .nx{position:absolute;top:6px;right:6px;font-size:17px;line-height:1;padding:3px 7px;border-radius:6px;color:var(--muted);opacity:0;cursor:pointer;letter-spacing:1px}
+.note:hover .nx,.note.on .nx{opacity:1}
+.note.on .nx{color:inherit}
+.note .nx:hover{background:var(--hover);color:var(--text)}
+.note:not(.trashrow) .t{padding-right:30px}
+.fmenu .st-item{display:flex;align-items:center;gap:0}
+.fmenu .st-item .sdot{margin-right:9px}
+.fmenu .st-item .lbl{flex:1}
+.fmenu .st-item .tick{margin-left:14px;opacity:.7}
+.fmenu .sep-line{margin:5px 6px}
