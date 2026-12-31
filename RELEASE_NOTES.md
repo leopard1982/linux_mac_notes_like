@@ -1,5 +1,9 @@
 # Catatan Rilis
 
+## v1.3.1 (31 Desember 2026)
+
+- **Warna bookmark** catatan: menu titik tiga (⋯) punya deretan 8 warna (merah, oranye, kuning, hijau, tosca, biru, ungu, merah muda). Bookmark tampil di baris catatan, warna bawaannya kuning.
+
 ## v1.3.0 (31 Desember 2026)
 
 - **Catatan suara**: tombol mikrofon di bilah atas catatan merekam suara (maksimal 5 menit). Rekaman tersimpan di dalam catatan, bisa diputar dari pemutar di atas editor, dan dihapus dengan konfirmasi. Catatan yang hanya berisi rekaman tidak ikut terhapus otomatis, dan baris catatan menampilkan 🎙 jumlah rekaman. Ekspor HTML menyertakan rekaman.
