@@ -25,7 +25,9 @@ const D = {
     cFolderTitle: 'Hapus folder "{name}"?', cFolderMsg: 'Catatan di dalamnya akan dipindahkan ke folder Catatan.', cFolderOk: 'Hapus Folder',
     exported: '{n} catatan diekspor', saved: 'Tersimpan', lineOf: 'Baris {cur} dari {total}', lineTotal: '{total} baris', exportFail: 'Ekspor gagal: ',
     about: 'Tentang', rename: 'Ganti Nama', renameTitle: 'Ganti Nama Folder', renameDesc: 'Masukkan nama baru untuk folder ini.', save: 'Simpan', folderRenamed: 'Folder diganti nama menjadi "{name}"', moreTip: 'Opsi folder', others: 'Lainnya', close: 'Tutup', coffee: 'By Me A Cup of Coffee', dragHandle: 'Geser untuk mengubah urutan',
-    cMoveTitle: 'Pindahkan catatan?', cMoveMsg: 'Pindahkan "{note}" ke folder "{folder}"?', cMoveOk: 'Pindahkan'
+    cMoveTitle: 'Pindahkan catatan?', cMoveMsg: 'Pindahkan "{note}" ke folder "{folder}"?', cMoveOk: 'Pindahkan',
+    archive: 'Arsip', archiveAct: 'Arsip', unarchive: 'Keluarkan dari Arsip', noArchive: 'Arsip kosong', archivedMsg: 'Dipindahkan ke Arsip', unarchivedMsg: 'Dikeluarkan dari Arsip',
+    noteOpts: 'Opsi catatan', st_open: 'Open', st_going: 'On going', st_done: 'Done'
   },
   en: {
     locale: 'en-US', appName: 'Notes',
@@ -51,7 +53,9 @@ const D = {
     cFolderTitle: 'Delete folder "{name}"?', cFolderMsg: 'Notes inside will be moved to the Notes folder.', cFolderOk: 'Delete Folder',
     exported: '{n} notes exported', saved: 'Saved', lineOf: 'Line {cur} of {total}', lineTotal: '{total} lines', exportFail: 'Export failed: ',
     about: 'About', rename: 'Rename', renameTitle: 'Rename Folder', renameDesc: 'Enter a new name for this folder.', save: 'Save', folderRenamed: 'Folder renamed to "{name}"', moreTip: 'Folder options', others: 'Others', close: 'Close', coffee: 'By Me A Cup of Coffee', dragHandle: 'Drag to reorder',
-    cMoveTitle: 'Move note?', cMoveMsg: 'Move "{note}" to the folder "{folder}"?', cMoveOk: 'Move'
+    cMoveTitle: 'Move note?', cMoveMsg: 'Move "{note}" to the folder "{folder}"?', cMoveOk: 'Move',
+    archive: 'Archive', archiveAct: 'Archive', unarchive: 'Remove from Archive', noArchive: 'Archive is empty', archivedMsg: 'Moved to Archive', unarchivedMsg: 'Removed from Archive',
+    noteOpts: 'Note options', st_open: 'Open', st_going: 'On going', st_done: 'Done'
   }
 };
 let lang = 'id';

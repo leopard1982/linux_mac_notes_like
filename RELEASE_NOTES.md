@@ -1,5 +1,10 @@
 # Catatan Rilis
 
+## v1.2.0 (31 Desember 2026)
+
+- **Status catatan**: menu titik tiga (⋯) di setiap catatan berisi tiga status: **Open** (merah), **On going** (kuning), dan **Done** (hijau). Catatan baru otomatis berstatus Open, dan warnanya tampil sebagai titik di judul catatan.
+- **Arsip**: pilihan *Arsip* di menu titik tiga memindahkan catatan ke folder baru **Arsip** (di atas Baru Dihapus). Catatan terarsip tidak muncul di Semua Catatan maupun folder biasa, dan bisa dikeluarkan lagi lewat menu yang sama.
+
 ## v1.1.0 (28 Desember 2026)
 
 - **Splash screen** 5 detik saat aplikasi dibuka: nama, versi, pembuat, dan hak cipta (2026, otomatis menjadi "2026 - tahun berjalan" setelah 2026).
