@@ -26,7 +26,7 @@ const D = {
     exported: '{n} catatan diekspor', saved: 'Tersimpan', lineOf: 'Baris {cur} dari {total}', lineTotal: '{total} baris', exportFail: 'Ekspor gagal: ',
     about: 'Tentang', rename: 'Ganti Nama', renameTitle: 'Ganti Nama Folder', renameDesc: 'Masukkan nama baru untuk folder ini.', save: 'Simpan', folderRenamed: 'Folder diganti nama menjadi "{name}"', moreTip: 'Opsi folder', others: 'Lainnya', close: 'Tutup', coffee: 'By Me A Cup of Coffee', dragHandle: 'Geser untuk mengubah urutan',
     cMoveTitle: 'Pindahkan catatan?', cMoveMsg: 'Pindahkan "{note}" ke folder "{folder}"?', cMoveOk: 'Pindahkan',
-    archive: 'Arsip', archiveAct: 'Arsip', unarchive: 'Keluarkan dari Arsip', noArchive: 'Arsip kosong', archivedMsg: 'Dipindahkan ke Arsip', unarchivedMsg: 'Dikeluarkan dari Arsip',
+    archive: 'Arsip', archiveAct: 'Arsipkan Catatan', cArchTitle: 'Arsipkan catatan?', cArchMsg: 'Pindahkan "{note}" ke Arsip?', cArchOk: 'Arsipkan', unarchive: 'Keluarkan dari Arsip', noArchive: 'Arsip kosong', archivedMsg: 'Dipindahkan ke Arsip', unarchivedMsg: 'Dikeluarkan dari Arsip',
     noteOpts: 'Opsi catatan', st_open: 'Open', st_going: 'On going', st_done: 'Done'
   },
   en: {
@@ -54,7 +54,7 @@ const D = {
     exported: '{n} notes exported', saved: 'Saved', lineOf: 'Line {cur} of {total}', lineTotal: '{total} lines', exportFail: 'Export failed: ',
     about: 'About', rename: 'Rename', renameTitle: 'Rename Folder', renameDesc: 'Enter a new name for this folder.', save: 'Save', folderRenamed: 'Folder renamed to "{name}"', moreTip: 'Folder options', others: 'Others', close: 'Close', coffee: 'By Me A Cup of Coffee', dragHandle: 'Drag to reorder',
     cMoveTitle: 'Move note?', cMoveMsg: 'Move "{note}" to the folder "{folder}"?', cMoveOk: 'Move',
-    archive: 'Archive', archiveAct: 'Archive', unarchive: 'Remove from Archive', noArchive: 'Archive is empty', archivedMsg: 'Moved to Archive', unarchivedMsg: 'Removed from Archive',
+    archive: 'Archive', archiveAct: 'Archive Note', cArchTitle: 'Archive note?', cArchMsg: 'Move "{note}" to the Archive?', cArchOk: 'Archive', unarchive: 'Remove from Archive', noArchive: 'Archive is empty', archivedMsg: 'Moved to Archive', unarchivedMsg: 'Removed from Archive',
     noteOpts: 'Note options', st_open: 'Open', st_going: 'On going', st_done: 'Done'
   }
 };
