@@ -314,6 +314,7 @@ function renderList() {
       }
       if (!isTrash) {
         const st = noteStatus(n);
+        const bm = document.createElement('span'); bm.className = 'bookmark bm-' + noteColor(n); bm.title = t('bookmark'); b.appendChild(bm);
         const dot = document.createElement('span'); dot.className = 'sdot ' + st; dot.title = t('st_' + st); b.querySelector('.t').prepend(dot);
         const xb = document.createElement('span'); xb.className = 'nx'; xb.textContent = '⋯'; xb.title = t('noteOpts');
         xb.setAttribute('role', 'button'); xb.setAttribute('aria-label', t('noteOpts'));
@@ -701,6 +702,8 @@ $('#restore').onclick = () => {
   });
 })();
 
+const BM_COLORS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink'];
+const noteColor = n => BM_COLORS.includes(n.color) ? n.color : 'yellow';
 const noteStatus = n => (n.status === 'going' || n.status === 'done') ? n.status : 'open';
 function setStatus(n, st) { n.status = st; store.save('notes', n); renderList(); }
 function setArchived(n, on) {
@@ -712,6 +715,16 @@ function setArchived(n, on) {
 function noteMenu(anchor, n) {
   document.querySelectorAll('.fmenu').forEach(m => m.remove());
   const m = document.createElement('div'); m.className = 'fmenu';
+  m.classList.add('nmenu');
+  const sw = document.createElement('div'); sw.className = 'swatches'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', t('bookmark'));
+  BM_COLORS.forEach(c => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch bm-' + c + (c === noteColor(n) ? ' on' : '');
+    b.title = t('c_' + c); b.setAttribute('aria-label', t('c_' + c)); b.setAttribute('aria-pressed', String(c === noteColor(n)));
+    b.onclick = e => { e.stopPropagation(); close(); n.color = c; store.save('notes', n); renderList(); };
+    sw.appendChild(b);
+  });
+  m.appendChild(sw);
+  const sep0 = document.createElement('div'); sep0.className = 'sep-line'; m.appendChild(sep0);
   const cs = noteStatus(n);
   ['open', 'going', 'done'].forEach(st => {
     const b = document.createElement('button'); b.className = 'st-item';
