@@ -247,3 +247,20 @@ button{cursor:pointer;border:0;background:none}
 .fmenu .st-item .lbl{flex:1}
 .fmenu .st-item .tick{margin-left:14px;opacity:.7}
 .fmenu .sep-line{margin:5px 6px}
+
+/* catatan suara */
+#voices{padding:8px 22px 0;display:flex;flex-direction:column;gap:6px}
+#voices[hidden]{display:none}
+.voice{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:var(--field)}
+.voice audio{height:34px;flex:1;min-width:0;max-width:420px}
+.voice .meta{color:var(--muted);font-size:12px;white-space:nowrap}
+.voice .grow{flex:1}
+.voice .vb{padding:4px 10px;border-radius:7px;font-size:13px;color:var(--muted)}
+.voice .vb:hover{background:var(--hover);color:var(--text)}
+.voice .vb.stop{background:var(--accent);color:#000;font-weight:600}
+.voice .vb.del:hover{color:#d93025}
+.voice.recording .rdot{width:10px;height:10px;border-radius:50%;background:#e5392f;animation:recpulse 1s infinite}
+.voice.recording .time{font-variant-numeric:tabular-nums;color:var(--muted)}
+#rec.on{color:#e5392f}
+@keyframes recpulse{50%{opacity:.25}}
+#app.no-note #voices{visibility:hidden}

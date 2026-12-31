@@ -20,7 +20,7 @@ apps:
     command: bin/notes-for-linux --no-sandbox   # the snap itself is the sandbox
     extensions: [gnome]
     desktop: usr/share/applications/notes-for-linux.desktop
-    plugs: [desktop, desktop-legacy, x11, wayland, unity7, opengl, network, audio-playback, browser-support, home]
+    plugs: [desktop, desktop-legacy, x11, wayland, unity7, opengl, network, audio-playback, audio-record, browser-support, home]
     environment:
       TMPDIR: $XDG_RUNTIME_DIR
 
