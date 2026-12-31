@@ -21,7 +21,7 @@ Tiap tag, CI membuild dan mengunggah ke channel `stable`. Tanpa secret itu, job 
 
 ## 3. Flathub
 Flathub meninjau secara manual, jadi ini lewat pull request:
-1. Pastikan tag rilis (mis. `v1.3.1`) sudah ada di GitHub.
+1. Pastikan tag rilis (mis. `v1.4.0`) sudah ada di GitHub.
 2. Fork https://github.com/flathub/flathub, buat branch dari `new-pr`, tambahkan `packaging/flatpak/flathub-manifest.yml` sebagai `io.github.leopard1982.NotesForLinux.yml`, buka PR ke branch `new-pr`.
 3. Ikuti ulasan reviewer (biasanya soal izin sandbox dan metainfo). Setelah diterima, Flathub membuat repo `flathub/io.github.leopard1982.NotesForLinux` dan update berikutnya lewat PR ke repo itu.
 

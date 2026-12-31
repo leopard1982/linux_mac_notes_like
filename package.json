@@ -1,6 +1,6 @@
 {
   "name": "@leopard1982/linux_mac_notes_like",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "description": "Aplikasi catatan desktop bergaya Apple Notes (Electron): tiga panel, editor teks kaya, Indonesia/English",
   "main": "main.js",
   "bin": {
