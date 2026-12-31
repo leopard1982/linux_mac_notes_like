@@ -1,5 +1,9 @@
 # Catatan Rilis
 
+## v1.4.0 (31 Desember 2026)
+
+- Tombol **Versi Rilis** di samping Tentang: jendela yang bisa digulir berisi tanggal dan fitur tiap versi, versi terbaru di paling atas. Data ada di `app/releases.js` dan harus ditambah tiap rilis.
+
 ## v1.3.1 (31 Desember 2026)
 
 - **Warna bookmark** catatan: menu titik tiga (⋯) punya deretan 8 warna (merah, oranye, kuning, hijau, tosca, biru, ungu, merah muda). Bookmark tampil di baris catatan, warna bawaannya kuning.
