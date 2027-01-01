@@ -32,7 +32,7 @@ modules:
     sources:
       - type: git
         url: https://github.com/leopard1982/linux_mac_notes_like.git
-        tag: v1.4.0
+        tag: v1.5.0
       - type: archive
         url: https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-linux-x64.zip
         sha256: fac4e412c83c71d4fe78c098aba46486db84e76e7511bce28dfe914ee2c737a3

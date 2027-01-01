@@ -55,20 +55,22 @@
   <main id="editorpane">
     <header class="ed-head">
       <button class="icon-btn only-mobile" id="back-list" title="Kembali" aria-label="Kembali" data-i18n-title="back">‹</button>
-      <div class="toolbar" id="toolbar">
-        <select id="fmt" title="Gaya paragraf" aria-label="Gaya paragraf" data-i18n-title="paraStyle">
-          <option value="h1" data-i18n="h1">Judul</option><option value="h2" data-i18n="h2">Heading</option><option value="h3" data-i18n="h3">Subheading</option><option value="p" selected data-i18n="p">Isi</option>
-        </select>
-        <button data-cmd="bold" title="Tebal" data-i18n-title="bold"><b>B</b></button>
-        <button data-cmd="italic" title="Miring" data-i18n-title="italic"><i>I</i></button>
-        <button data-cmd="underline" title="Garis bawah" data-i18n-title="underline"><u>U</u></button>
-        <button data-cmd="strikeThrough" title="Coret" data-i18n-title="strike"><s>S</s></button>
-        <span class="sep"></span>
-        <button id="b-check" title="Daftar centang" data-i18n-title="checklist">☑︎</button>
-        <button data-cmd="insertUnorderedList" title="Daftar poin" data-i18n-title="bullets">•≡</button>
-        <button data-cmd="insertOrderedList" title="Daftar nomor" data-i18n-title="numbered">1≡</button>
+      <div class="ed-row1"><div class="toolbar ribbon" id="toolbar">
+        <div class="grp"><div class="grp-row">
+          <select id="fmt" title="Gaya paragraf" aria-label="Gaya paragraf" data-i18n-title="paraStyle">
+            <option value="h1" data-i18n="h1">Judul</option><option value="h2" data-i18n="h2">Heading</option><option value="h3" data-i18n="h3">Subheading</option><option value="p" selected data-i18n="p">Isi</option>
+          </select></div><div class="grp-label" data-i18n="grpStyle">Gaya</div></div>
+        <div class="grp"><div class="grp-row">
+          <select id="ffam" title="Jenis font" aria-label="Jenis font" data-i18n-title="fontFamily"><option value="system-ui" data-i18n="fontDefault">Bawaan</option><option value="Arial">Arial</option><option value="Verdana">Verdana</option><option value="Trebuchet MS">Trebuchet MS</option><option value="Georgia">Georgia</option><option value="Times New Roman">Times New Roman</option><option value="Courier New">Courier New</option></select>
+          <select id="fsize" title="Ukuran font" aria-label="Ukuran font" data-i18n-title="fontSize"><option value="1">10</option><option value="2">13</option><option value="3" selected>16</option><option value="4">18</option><option value="5">24</option><option value="6">32</option><option value="7">48</option></select>
+          <button data-cmd="bold" title="Tebal" data-i18n-title="bold"><b>B</b></button>
+          <button data-cmd="italic" title="Miring" data-i18n-title="italic"><i>I</i></button>
+          <button data-cmd="underline" title="Garis bawah" data-i18n-title="underline"><u>U</u></button>
+          <button data-cmd="strikeThrough" title="Coret" data-i18n-title="strike"><s>S</s></button>
+        </div><div class="grp-label" data-i18n="grpFont">Font</div></div>
+        
       </div>
-      <div class="ed-actions">
+      <div class="grp ed-actions"><div class="grp-row">
         <select id="move" title="Pindahkan ke folder" aria-label="Pindahkan ke folder" data-i18n-title="moveTo"></select>
         <button class="icon-btn" id="rec" title="Rekam suara" aria-label="Rekam suara" data-i18n-title="rec" hidden>
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
@@ -76,11 +78,41 @@
         <button class="icon-btn" id="export" title="Ekspor" aria-label="Ekspor" data-i18n-title="export" hidden>
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 14v6h14v-6"/></svg>
         </button>
+        <button class="icon-btn" id="print" title="Cetak" aria-label="Cetak" data-i18n-title="print">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
+        </button>
         <button class="icon-btn" id="pin" title="Sematkan" aria-label="Sematkan">📌</button>
         <button class="icon-btn" id="restore" title="Pulihkan" aria-label="Pulihkan" data-i18n-title="restore" hidden>↩︎</button>
         <button class="icon-btn" id="del" title="Hapus" aria-label="Hapus">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
         </button>
+      </div><div class="grp-label" data-i18n="grpNote">Catatan</div></div></div>
+      <div class="ed-row2"><div class="toolbar ribbon" id="toolbar2">
+        <div class="grp"><div class="grp-row">
+          <button id="b-cut" data-cmd="cut" title="Potong (Ctrl+X)" aria-label="Potong" data-i18n-title="cut"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8 16L19 3M16 16L5 3"/></svg></button>
+          <button id="b-copy" data-cmd="copy" title="Salin (Ctrl+C)" aria-label="Salin" data-i18n-title="copy"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+          <button id="b-paste" title="Tempel (Ctrl+V)" aria-label="Tempel" data-i18n-title="paste"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/></svg></button>
+        </div><div class="grp-label" data-i18n="grpClip">Papan klip</div></div>
+        <div class="grp"><div class="grp-row">
+          <button id="undo" title="Urungkan (Ctrl+Z)" aria-label="Urungkan" data-i18n-title="undo" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+          <button id="redo" title="Ulangi (Ctrl+Y)" aria-label="Ulangi" data-i18n-title="redo" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+        </div><div class="grp-label" data-i18n="grpHist">Riwayat</div></div>
+        <div class="grp"><div class="grp-row">
+          <button data-align="left" title="Rata kiri" aria-label="Rata kiri" data-i18n-title="alignLeft"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 10h11M3 14h18M3 18h11"/></svg></button>
+          <button data-align="center" title="Rata tengah" aria-label="Rata tengah" data-i18n-title="alignCenter"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M7 10h10M3 14h18M7 18h10"/></svg></button>
+          <button data-align="right" title="Rata kanan" aria-label="Rata kanan" data-i18n-title="alignRight"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M10 10h11M3 14h18M10 18h11"/></svg></button>
+        </div><div class="grp-label" data-i18n="grpAlign">Rata</div></div>
+        <div class="grp"><div class="grp-row">
+          <button id="b-check" title="Daftar centang" data-i18n-title="checklist"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1.2"/><path d="M4.5 7l1.5 1.5L8 5.5"/><rect x="3" y="14" width="6" height="6" rx="1.2"/><path d="M13 7h8M13 17h8"/></svg></button>
+          <button data-cmd="insertUnorderedList" title="Daftar poin" data-i18n-title="bullets"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/><path d="M9 6h12M9 12h12M9 18h12"/></svg></button>
+          <button data-cmd="insertOrderedList" title="Daftar nomor" data-i18n-title="numbered"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h11M10 12h11M10 18h11"/><path d="M3.5 4.5L5 4v4M3.5 8h3" stroke-width="1.4"/><path d="M3.5 11.5h3l-3 3.5h3" stroke-width="1.4"/></svg></button>
+        </div><div class="grp-label" data-i18n="grpPara">Paragraf</div></div>
+        <div class="grp"><div class="grp-row zoom">
+          <button id="z-out" title="Perkecil" aria-label="Perkecil" data-i18n-title="zoomOut">−</button>
+          <button id="z-val" title="Atur ulang zoom" data-i18n-title="zoomReset">100%</button>
+          <button id="z-in" title="Perbesar" aria-label="Perbesar" data-i18n-title="zoomIn">+</button>
+        </div><div class="grp-label" data-i18n="grpZoom">Zoom</div></div>
+      </div>
       </div>
     </header>
     <div id="stamp"></div>

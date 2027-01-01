@@ -380,6 +380,7 @@ function renderHeader() {
   $('#restore').hidden = !trash;
   $('#pin').hidden = !!trash; $('#move').hidden = !!trash;
   $('#toolbar').style.visibility = trash ? 'hidden' : '';
+  $('#toolbar2').style.visibility = trash ? 'hidden' : '';
   $('#pin').style.opacity = n && n.pinned ? 1 : .5;
   $('#pin').title = n && n.pinned ? t('unpin') : t('pin');
   $('#del').title = trash ? t('delPerm') : t('del');
@@ -469,13 +470,16 @@ function openNote(id, fresh) {
   if (!n) { ed.innerHTML = ''; return; }
   ed.innerHTML = safeHtml(n);
   restoreChecklists(ed);
+  histInit(id);
   if (fresh) document.execCommand('defaultParagraphSeparator', false, 'p');
   renderHeader();
 }
 
+const LAST_FOLDER_KEY = 'catatan.lastFolder';
 function selectFolder(id) {
   leaveNote();
   state.folder = id; state.id = null; ed.innerHTML = '';
+  try { localStorage.setItem(LAST_FOLDER_KEY, id); } catch (e) {}
   const first = visibleNotes()[0];
   if (first && window.innerWidth > 860) openNote(first.id);
   app.dataset.view = 'list';
@@ -524,8 +528,70 @@ function syncFromEditor() {
   $('#stamp').textContent = new Date(n.updated).toLocaleString(t('locale'), { dateStyle: 'long', timeStyle: 'short' });
   scheduleSave(n);
   renderList(); renderFoldersCountOnly();
+  histSchedule();
 }
 function renderFoldersCountOnly() { /* counts only change on create/delete/move */ }
+/* ---------- undo / redo: own history, up to 1000 records per note (in memory) ---------- */
+const HIST_MAX = 1000, hists = new Map();
+let histTimer = 0, histBusy = false;
+function caretOffset() {
+  const sel = getSelection(); if (!sel.rangeCount || !ed.contains(sel.anchorNode)) return null;
+  const r = document.createRange(); r.selectNodeContents(ed); r.setEnd(sel.anchorNode, sel.anchorOffset);
+  return r.toString().length;
+}
+function setCaret(off) {
+  if (off == null) return;
+  const w = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT); let n, left = off;
+  const r = document.createRange();
+  while ((n = w.nextNode())) {
+    if (left <= n.length) { r.setStart(n, left); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return; }
+    left -= n.length;
+  }
+  r.selectNodeContents(ed); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+}
+function histState() { return state.id ? hists.get(state.id) : null; }
+function histUi() {
+  const h = histState();
+  $('#undo').disabled = !h || h.i <= 0;
+  $('#redo').disabled = !h || h.i >= h.list.length - 1;
+}
+function histInit(id) {
+  if (!hists.has(id)) hists.set(id, { list: [{ html: ed.innerHTML, caret: null }], i: 0 });
+  clearTimeout(histTimer); histUi();
+}
+function histCommit() {
+  clearTimeout(histTimer); histTimer = 0;
+  const h = histState(); if (!h || histBusy) return;
+  const html = ed.innerHTML;
+  if (h.list[h.i].html === html) return;
+  h.list.length = h.i + 1;            // a new edit drops the redo branch
+  h.list.push({ html, caret: caretOffset() });
+  if (h.list.length > HIST_MAX) h.list.shift();
+  h.i = h.list.length - 1; histUi();
+}
+function histSchedule() { if (histBusy) return; clearTimeout(histTimer); histTimer = setTimeout(histCommit, 350); histUi(); }
+function histGo(d) {
+  histCommit();
+  const h = histState(); if (!h) return;
+  const j = h.i + d; if (j < 0 || j >= h.list.length) return;
+  h.i = j; histBusy = true;
+  ed.innerHTML = h.list[j].html; restoreChecklists(ed);
+  ed.focus(); setCaret(h.list[j].caret);
+  histBusy = false;
+  syncFromEditor(); clearTimeout(histTimer); updateToolbar(); histUi();
+}
+$('#undo').onclick = () => histGo(-1);
+$('#redo').onclick = () => histGo(1);
+ed.addEventListener('beforeinput', e => {
+  if (e.inputType === 'historyUndo') { e.preventDefault(); histGo(-1); }
+  else if (e.inputType === 'historyRedo') { e.preventDefault(); histGo(1); }
+});
+ed.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z') { e.preventDefault(); histGo(e.shiftKey ? 1 : -1); }
+  else if (k === 'y') { e.preventDefault(); histGo(1); }
+});
 ed.addEventListener('input', syncFromEditor);
 ed.addEventListener('blur', () => flushSave(cur()));
 
@@ -568,11 +634,57 @@ ed.addEventListener('drop', e => {
 });
 
 function exec(cmd, val) { ed.focus(); document.execCommand(cmd, false, val); syncFromEditor(); updateToolbar(); }
-$('#toolbar').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
-$('#toolbar').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.cmd) exec(b.dataset.cmd);
+['#toolbar', '#toolbar2'].forEach(sel => {
+  $(sel).addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+  $(sel).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.cmd) exec(b.dataset.cmd);
+  });
 });
+$('#b-paste').addEventListener('click', async () => {
+  ed.focus();
+  let ok = false; try { ok = document.execCommand('paste'); } catch (e) {}
+  if (!ok) { try { const tx = await navigator.clipboard.readText(); if (tx) { ed.focus(); document.execCommand('insertText', false, tx); } } catch (e) { toast(t('pasteFail')); } }
+  syncFromEditor();
+});
+/* rata kiri/tengah/kanan: pakai atribut align (atribut style dibuang sanitizer) */
+const ALIGN_BLK = 'p,div,h1,h2,h3,li,blockquote';
+function alignBlocks() {
+  const sel = getSelection(); if (!sel.rangeCount || !ed.contains(sel.anchorNode)) return [];
+  const r = sel.getRangeAt(0), out = new Set();
+  const up = n => { while (n && n !== ed && !(n.nodeType === 1 && n.matches(ALIGN_BLK))) n = n.parentNode; return n && n !== ed ? n : null; };
+  const a = up(r.startContainer), b = up(r.endContainer);
+  if (a) out.add(a); if (b) out.add(b);
+  ed.querySelectorAll(ALIGN_BLK).forEach(el => { if (r.intersectsNode(el) && !el.querySelector(ALIGN_BLK)) out.add(el); });
+  return [...out].filter(el => !el.querySelector(ALIGN_BLK) || el.matches('li'));
+}
+function setAlign(v) {
+  ed.focus();
+  let bl = alignBlocks();
+  if (!bl.length) { document.execCommand('formatBlock', false, 'p'); bl = alignBlocks(); }
+  bl.forEach(el => { if (v === 'left') el.removeAttribute('align'); else el.setAttribute('align', v); });
+  syncFromEditor(); updateToolbar();
+}
+document.querySelectorAll('[data-align]').forEach(b => b.addEventListener('click', () => setAlign(b.dataset.align)));
+$('#ffam').addEventListener('change', e => exec('fontName', e.target.value));
+$('#fsize').addEventListener('change', e => exec('fontSize', e.target.value));
+
+/* zoom (editor only), remembered across sessions */
+const ZOOM_KEY = 'catatan.zoom';
+let zoom = parseInt(localStorage.getItem(ZOOM_KEY), 10) || 100;
+function setZoom(z) {
+  zoom = Math.max(50, Math.min(300, z));
+  $('#edwrap').style.zoom = zoom / 100;
+  $('#z-val').textContent = zoom + '%';
+  try { localStorage.setItem(ZOOM_KEY, String(zoom)); } catch (e) {}
+  window.dispatchEvent(new Event('resize'));
+}
+$('#print').onclick = () => { if (cur()) { ed.blur(); window.print(); } };
+$('#z-in').onclick = () => setZoom(zoom + 10);
+$('#z-out').onclick = () => setZoom(zoom - 10);
+$('#z-val').onclick = () => setZoom(100);
+ed.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); setZoom(zoom + (e.deltaY < 0 ? 10 : -10)); } }, { passive: false });
+setZoom(zoom);
 $('#fmt').addEventListener('change', e => { exec('formatBlock', e.target.value); });
 $('#b-check').addEventListener('click', () => {
   ed.focus();
@@ -598,6 +710,14 @@ function updateToolbar() {
   });
   const blk = closest(getSelection().anchorNode, 'h1,h2,h3');
   $('#fmt').value = blk ? blk.tagName.toLowerCase() : 'p';
+  const ab = alignBlocks()[0], av = (ab && ab.getAttribute('align')) || 'left';
+  document.querySelectorAll('[data-align]').forEach(b => b.classList.toggle('on', b.dataset.align === av));
+  try {
+    const fs = document.queryCommandValue('fontSize'); $('#fsize').value = /^[1-7]$/.test(fs) ? fs : '3';
+    const ff = (document.queryCommandValue('fontName') || '').replace(/["']/g, '');
+    const o = [...$('#ffam').options].find(x => x.value.toLowerCase() === ff.toLowerCase());
+    $('#ffam').value = o ? o.value : 'system-ui';
+  } catch (e) {}
 }
 document.addEventListener('selectionchange', () => { if (document.activeElement === ed) updateToolbar(); });
 
@@ -808,12 +928,16 @@ function onNotes(rows) {
 }
 function onFolders(rows) {
   state.folders = rows.filter(r => r && r.id);
+  // folder terakhir yang dipilih sudah dihapus -> kembali ke Semua Catatan
+  if (!['all', 'trash', 'archive'].includes(state.folder) && !allFolders().some(f => f.id === state.folder)) state.folder = 'all';
   renderAll();
 }
 
 async function start(saved) {
   restored = saved || {};
+  const last = localStorage.getItem(LAST_FOLDER_KEY);
   if (restored.folder) state.folder = restored.folder;
+  else if (last && last !== 'trash') state.folder = last;
   renderAll();
   if (window.nativeStore) { try { store = fileStore(await window.nativeStore.load()); } catch (e) { store = null; } }
   if (!store) { store = localStore(); $('#list-count').textContent = '';  }
