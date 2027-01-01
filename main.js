@@ -77,6 +77,7 @@ function createWindow() {
   ses.setPermissionCheckHandler((_wc, perm) => perm === 'media');
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', e => e.preventDefault());
+  win.maximize(); // selalu dibuka memenuhi layar
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
 }
 

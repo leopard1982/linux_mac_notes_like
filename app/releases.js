@@ -1,6 +1,9 @@
 /* Daftar rilis (terbaru di atas). Tambahkan entri baru di paling atas tiap rilis, bersama RELEASE_NOTES.md. */
 (() => {
 const R = [
+  { v: '1.5.1', date: '2027-01-01',
+    id: ['**Lampiran file** di catatan (maks. 10 MB), dengan ikon penjepit di daftar catatan.', '**Warna folder** lewat menu titik tiga; panel folder bisa diciutkan dan lebar panel bisa digeser.', 'Semua Catatan di atas, Arsip dan Baru Dihapus di atas Folder Baru; menu Hapus Folder dihilangkan; tema terang lebih redup.'],
+    en: ['**File attachments** on notes (up to 10 MB) with a paperclip icon in the note list.', '**Folder colors** from the three-dot menu; the folder panel can be collapsed and panel widths can be dragged.', 'All Notes on top, Archive and Recently Deleted above New Folder; Delete Folder menu removed; softer light theme.'] },
   { v: '1.5.0', date: '2027-01-01',
     id: ['**Ribbon** dua baris gaya Office: jenis/ukuran font, rata kiri/tengah/kanan, zoom, potong/salin/tempel, undo/redo (1000 langkah), dan cetak.', 'Dropdown tema gelap terbaca, folder terakhir dibuka kembali, judul jendela menampilkan versi.'],
     en: ['Two-row Office-style **ribbon**: font family/size, left/center/right alignment, zoom, cut/copy/paste, undo/redo (1000 steps) and print.', 'Readable dropdowns in dark theme, last folder reopens on launch, window title shows the version.'] },

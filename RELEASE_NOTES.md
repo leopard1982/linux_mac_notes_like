@@ -1,5 +1,14 @@
 # Catatan Rilis
 
+## v1.5.1 (1 Januari 2027)
+
+- **Lampiran file** di catatan (maks. 10 MB per file): tombol penjepit di ribbon, daftar lampiran di atas editor, dan ikon penjepit kecil di daftar catatan.
+- **Warna folder** bisa diganti lewat menu titik tiga, sama dengan 8 warna bookmark.
+- **Panel** folder bisa diciutkan dan digeser lebarnya; daftar catatan bisa digeser (minimal 300 px). Lebar diingat.
+- Sidebar: **Semua Catatan** di atas, **Arsip** dan **Baru Dihapus** di atas Folder Baru, hanya daftar folder yang digulir. Tooltip folder menampilkan nama dan jumlah catatan.
+- Menu **Hapus Folder** dihilangkan.
+- Tema terang lebih redup (krem); jendela dibuka maksimal; tidak ada scrollbar halaman.
+
 ## v1.5.0 (1 Januari 2027)
 
 - **Ribbon** bergaya Microsoft Office dua baris dengan grup berlabel: Gaya, Font, Catatan, Papan klip, Riwayat, Rata, Paragraf, Zoom.
