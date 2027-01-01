@@ -39,6 +39,8 @@ function collect() {
 }
 
 /* Pecah satu baris logis menjadi baris visual (per baris yang tampak di layar). */
+// faktor zoom CSS (pane editor): ukuran tampil / ukuran layout
+function zf(base) { return ed.offsetHeight ? base.height / ed.offsetHeight || 1 : 1; }
 function visuals(line, base) {
   const rects = [];
   const add = rc => { if (rc.height > 0) rects.push(rc); };
@@ -64,7 +66,8 @@ function visuals(line, base) {
     if (c && mid < c.bottom && mid > c.top) { c.top = Math.min(c.top, rc.top); c.bottom = Math.max(c.bottom, bottom); }
     else cl.push({ top: rc.top, bottom });
   }
-  return cl.map(c => ({ top: c.top - base.top + ed.scrollTop, height: c.bottom - c.top }));
+  const k = zf(base);
+  return cl.map(c => ({ top: (c.top - base.top) / k + ed.scrollTop, height: (c.bottom - c.top) / k }));
 }
 
 function curIndex(lines) {
@@ -98,7 +101,7 @@ function render() {
     if (sel.rangeCount) {
       const rr = sel.getRangeAt(0).cloneRange(); rr.collapse(true);
       const rc = [...rr.getClientRects()].find(x => x.height > 0);
-      if (rc) cy = (rc.top + rc.bottom) / 2 - base.top + ed.scrollTop;
+      if (rc) cy = ((rc.top + rc.bottom) / 2 - base.top) / zf(base) + ed.scrollTop;
     }
     let bd = Infinity;
     vis.forEach((v, i) => {

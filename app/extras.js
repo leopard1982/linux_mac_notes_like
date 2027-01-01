@@ -69,7 +69,7 @@ function setupExport() {
   const clean = n => window.DOMPurify ? DOMPurify.sanitize(n.html || '', { FORBID_ATTR: ['style'] }) : esc(n.text || '');
   const htmlDoc = n => '<!DOCTYPE html><html lang="' + getLang() + '"><head><meta charset="utf-8"><title>' + esc(n.title || 'Catatan') + '</title><style>' +
     'body{font:16px/1.6 -apple-system,"Segoe UI",Roboto,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;color:#1d1d1f}' +
-    'h1{font-size:28px}h2{font-size:22px}h3{font-size:18px}ul[data-checklist=true]{list-style:none;padding-left:0}' +
+    '[align=center]{text-align:center}[align=right]{text-align:right}h1{font-size:28px}h2{font-size:22px}h3{font-size:18px}ul[data-checklist=true]{list-style:none;padding-left:0}' +
     'ul[data-checklist=true] li::before{content:"☐ "}ul[data-checklist=true] li[data-checked=true]::before{content:"☑ "}' +
     'ul[data-checklist=true] li[data-checked=true]{color:#888;text-decoration:line-through}audio{display:block;margin:12px 0;width:100%}</style></head><body>' + clean(n) +
     (n.voices || []).filter(v => /^data:audio\/(webm|ogg|mp4)[;,]/.test(v.data || '')).map(v => '<audio controls src="' + v.data + '"></audio>').join('') + '</body></html>';

@@ -1,5 +1,14 @@
 # Catatan Rilis
 
+## v1.5.0 (1 Januari 2027)
+
+- **Ribbon** bergaya Microsoft Office dua baris dengan grup berlabel: Gaya, Font, Catatan, Papan klip, Riwayat, Rata, Paragraf, Zoom.
+- **Font**: jenis dan ukuran font; **rata** kiri/tengah/kanan; **zoom** editor (− / persen / +, Ctrl+roda) yang diingat.
+- **Potong, Salin, Tempel**, **Undo/Redo** (sampai 1000 langkah per catatan, selama aplikasi terbuka), dan tombol **Cetak**.
+- Dropdown di tema gelap kini terbaca; bookmark tidak lagi menabrak judul catatan.
+- **Folder terakhir** yang dipilih dibuka kembali saat aplikasi dijalankan.
+- Judul jendela menampilkan versi aplikasi.
+
 ## v1.4.0 (31 Desember 2026)
 
 - Tombol **Versi Rilis** di samping Tentang: jendela yang bisa digulir berisi tanggal dan fitur tiap versi, versi terbaru di paling atas. Data ada di `app/releases.js` dan harus ditambah tiap rilis.

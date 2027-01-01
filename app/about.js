@@ -33,7 +33,7 @@ function hideSplash() {
 showSplash();
 const started = Date.now();
 const ready = (window.nativeStore && window.nativeStore.info ? window.nativeStore.info().catch(() => ({})) : Promise.resolve({}))
-  .then(i => { version = (i && i.version) || ''; if (splash.isConnected) showSplash(); });
+  .then(i => { version = (i && i.version) || ''; window.appVersion = version; if (version) document.title = t('appName') + ' v' + version; if (splash.isConnected) showSplash(); });
 // timer runs from the first paint, always exactly 5s whatever the version lookup does
 setTimeout(hideSplash, SPLASH_MS - (Date.now() - started));
 
