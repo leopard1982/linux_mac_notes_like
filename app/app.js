@@ -158,7 +158,7 @@ function newNote() {
 function leaveNote() {
   const n = cur();
   if (!n) return;
-  if (!n.text.trim() && !/<img\s/i.test(n.html || '') && !(n.voices && n.voices.length) && !(rec && rec.noteId === n.id) && !n.deleted) {
+  if (!n.text.trim() && !/<img\s/i.test(n.html || '') && !(n.voices && n.voices.length) && !(n.files && n.files.length) && !(rec && rec.noteId === n.id) && !n.deleted) {
     clearTimeout(pending.get(n.id)); pending.delete(n.id);
     state.notes.delete(n.id);
     if (store) store.remove('notes', n.id);
@@ -225,20 +225,35 @@ function makeHandle(row, kind, id) {
 
 /* ---------- rendering ---------- */
 const DEF_NAME_KEY = 'catatan.defFolderName';
+const DEF_COLOR_KEY = 'catatan.defFolderColor';
+const FOLDER_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 6.5A2.5 2.5 0 0 1 4.5 4h4.2c.6 0 1.2.3 1.6.8L11.6 6.5H19.5A2.5 2.5 0 0 1 22 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17.5Z" fill="var(--bm)"/></svg>';
+const folderColor = id => {
+  const c = id === DEFAULT_FOLDER ? localStorage.getItem(DEF_COLOR_KEY) : (state.folders.find(x => x.id === id) || {}).color;
+  return BM_COLORS.includes(c) ? c : 'yellow';
+};
+function setFolderColor(id, c) {
+  if (id === DEFAULT_FOLDER) localStorage.setItem(DEF_COLOR_KEY, c);
+  else { const f = state.folders.find(x => x.id === id); if (!f) return; f.color = c; store.save('folders', f); }
+  renderFolders();
+}
 const defName = () => localStorage.getItem(DEF_NAME_KEY) || t('defFolder');
 function allFolders() { return [{ id: DEFAULT_FOLDER, name: defName(), builtin: true }, ...state.folders].sort((a, b) => fOrd(a) - fOrd(b) || (a.created || 0) - (b.created || 0)); }
 
 function renderFolders() {
   foldersEl.textContent = '';
+  const fixedEl = $('#folders-fixed'); fixedEl.textContent = '';
+  const topEl = $('#folders-top'); topEl.textContent = '';
   const live = [...state.notes.values()].filter(n => !n.deleted && !n.archived);
   const count = f => f === 'all' ? live.length : f === 'trash' ? [...state.notes.values()].filter(n => n.deleted).length : f === 'archive' ? [...state.notes.values()].filter(n => n.archived && !n.deleted).length : live.filter(n => n.folder === f).length;
-  const add = (id, name, ico, x, sortable) => {
+  const add = (id, name, ico, x, sortable, host) => {
     const b = document.createElement('button');
     b.className = 'folder' + (state.folder === id ? ' on' : '');
     b.dataset.fid = id;
     b.innerHTML = '<span class="ico"></span><span class="name"></span><span class="num"></span>';
-    b.children[0].textContent = ico; b.children[1].textContent = name; b.children[2].textContent = count(id);
+    if (ico === '📁') { b.children[0].innerHTML = FOLDER_SVG; b.children[0].className = 'ico bm-' + folderColor(id); } else b.children[0].textContent = ico;
+    b.children[1].textContent = name; b.children[2].textContent = count(id);
     b.onclick = () => selectFolder(id);
+    { const c = count(id); b.title = name + ' — ' + t(c === 1 ? 'count1' : 'count0', { n: c }); }
     if (sortable) b.insertBefore(makeHandle(b, 'folder', id), b.firstChild);
     if (id !== 'all' && id !== 'trash') { // drop targets: another folder (reorder) or a note (move)
       b.addEventListener('dragover', e => {
@@ -259,14 +274,12 @@ function renderFolders() {
       xb.onclick = e => { e.stopPropagation(); folderMenu(xb, id); };
       b.appendChild(xb);
     }
-    foldersEl.appendChild(b);
+    (host || foldersEl).appendChild(b);
   };
-  add('all', t('allNotes'), '🗒', false);
-  const line = document.createElement('div'); line.className = 'sep-line'; foldersEl.appendChild(line);
+  add('all', t('allNotes'), '🗒', false, false, topEl);
   allFolders().forEach(f => add(f.id, f.name, '📁', true, true));
-  const line2 = line.cloneNode(); foldersEl.appendChild(line2);
-  add('archive', t('archive'), '🗄', false);
-  add('trash', t('deleted'), '🗑', false);
+  add('archive', t('archive'), '🗄', false, false, fixedEl);
+  add('trash', t('deleted'), '🗑', false, false, fixedEl);
 
   const mv = $('#move'); const keep = mv.value;
   mv.textContent = '';
@@ -303,6 +316,11 @@ function renderList() {
       b.querySelector('.t').textContent = n.title || t('untitled');
       b.querySelector('.d').textContent = fmtDate(n.updated);
       b.querySelector('.p').textContent = n.preview || (n.voices && n.voices.length ? '🎙 ' + n.voices.length : t('noExtra'));
+      if (n.files && n.files.length) {
+        const at = document.createElement('span'); at.className = 'att'; at.title = t('attach') + ': ' + n.files.length;
+        at.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.3"/></svg>' + (n.files.length > 1 ? '<span>' + n.files.length + '</span>' : '');
+        b.querySelector('.m').appendChild(at);
+      }
       if (state.folder === 'trash') {
         b.classList.add('trashrow');
         const d = document.createElement('div'); d.className = 'f'; d.textContent = '🗑 ' + t('daysLeft', { n: daysLeft(n) }); b.appendChild(d);
@@ -386,7 +404,8 @@ function renderHeader() {
   $('#del').title = trash ? t('delPerm') : t('del');
   ed.contentEditable = n && !trash ? 'true' : 'false';
   $('#rec').hidden = !n || !!trash; $('#rec').classList.toggle('on', !!rec);
-  renderVoices();
+  renderVoices(); renderAttachments();
+  $('#attach').hidden = !n || !!trash;
   if (n) $('#stamp').textContent = new Date(n.updated).toLocaleString(t('locale'), { dateStyle: 'long', timeStyle: 'short' });
 }
 
@@ -428,6 +447,45 @@ function renderVoices() {
   });
   voicesEl.hidden = !voicesEl.children.length;
 }
+/* ---------- lampiran file (disimpan di dalam catatan) ---------- */
+const MAX_ATT_MB = 10;
+const attEl = $('#attachments');
+const fmtSize = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+function renderAttachments() {
+  const n = cur(), list = (n && n.files) || [];
+  attEl.textContent = '';
+  list.forEach(f => {
+    if (!/^data:[^,]*,/.test(f.data || '')) return;
+    const r = document.createElement('div'); r.className = 'attfile';
+    r.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.3"/></svg><a class="nm" href="#" role="button"></a><span class="meta"></span>';
+    const a = r.querySelector('.nm'); a.textContent = f.name; a.title = t('attOpen');
+    r.querySelector('.meta').textContent = fmtSize(f.size || 0);
+    a.onclick = e => { e.preventDefault(); const d = document.createElement('a'); d.href = f.data; d.download = f.name; document.body.appendChild(d); d.click(); d.remove(); };
+    if (n && !n.deleted) {
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'vb del'; x.textContent = '✕'; x.title = t('attDel'); x.setAttribute('aria-label', t('attDel'));
+      x.onclick = async () => {
+        if (!await confirmDialog(t('cAttTitle'), t('cAttMsg', { name: f.name }), t('delete'))) return;
+        n.files = (n.files || []).filter(z => z.id !== f.id); n.updated = Date.now(); store.save('notes', n); renderAll();
+      };
+      r.appendChild(x);
+    }
+    attEl.appendChild(r);
+  });
+  attEl.hidden = !attEl.children.length;
+}
+$('#attach').onclick = () => $('#attach-in').click();
+$('#attach-in').onchange = async e => {
+  const n = cur(); const files = [...e.target.files]; e.target.value = '';
+  if (!n || n.deleted) return;
+  let added = 0;
+  for (const f of files) {
+    if (f.size > MAX_ATT_MB * 1048576) { toast(t('attBig', { n: MAX_ATT_MB, name: f.name })); continue; }
+    const data = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(''); fr.readAsDataURL(f); });
+    if (!data) continue;
+    n.files = [...(n.files || []), { id: uid(), name: f.name, size: f.size, type: f.type || '', data, created: Date.now() }]; added++;
+  }
+  if (added) { n.updated = Date.now(); store.save('notes', n); toast(t('attSaved')); renderAll(); }
+};
 async function startRec() {
   const n = cur(); if (!n || n.deleted || rec) return;
   let stream;
@@ -874,8 +932,16 @@ function folderMenu(anchor, id) {
   document.querySelectorAll('.fmenu').forEach(m => m.remove());
   const m = document.createElement('div'); m.className = 'fmenu';
   const item = (label, fn, cls) => { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = e => { e.stopPropagation(); close(); fn(); }; m.appendChild(b); };
+  const sw = document.createElement('div'); sw.className = 'swatches'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', t('folderColor'));
+  BM_COLORS.forEach(c => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch bm-' + c + (c === folderColor(id) ? ' on' : '');
+    b.title = t('c_' + c); b.setAttribute('aria-label', t('c_' + c)); b.setAttribute('aria-pressed', String(c === folderColor(id)));
+    b.onclick = e => { e.stopPropagation(); close(); setFolderColor(id, c); };
+    sw.appendChild(b);
+  });
+  m.appendChild(sw);
+  const sep0 = document.createElement('div'); sep0.className = 'sep-line'; m.appendChild(sep0);
   item(t('rename'), () => window.renameFolder(id));
-  if (id !== DEFAULT_FOLDER) item(t('delFolderTip'), () => deleteFolder(id), 'danger');
   document.body.appendChild(m);
   const r = anchor.getBoundingClientRect();
   m.style.left = Math.min(r.left, innerWidth - m.offsetWidth - 8) + 'px';
@@ -949,5 +1015,40 @@ async function start(saved) {
 
 document.addEventListener('langchange', () => { if (state.loaded) renderAll(); const n = cur(); if (n) $('#stamp').textContent = new Date(n.updated).toLocaleString(t('locale'), { dateStyle: 'long', timeStyle: 'short' }); });
 window.catatanAPI = { current: () => cur(), all: () => [...state.notes.values()], folders: () => allFolders() };
+/* ---------- lebar panel: ciutkan folder, geser folder & daftar catatan ---------- */
+(() => {
+  const SIDE = [160, 420, 220], LIST_MIN = 300, EDITOR_MIN = 380;
+  const get = (k, d) => { const v = parseInt(localStorage.getItem(k), 10); return isNaN(v) ? d : v; };
+  let side = get('catatan.wSide', SIDE[2]), list = get('catatan.wList', LIST_MIN), off = localStorage.getItem('catatan.sideOff') === '1';
+  const sideW = () => off ? 0 : side;
+  function clamp() {
+    side = Math.max(SIDE[0], Math.min(SIDE[1], side));
+    const maxList = Math.max(LIST_MIN, innerWidth - sideW() - EDITOR_MIN);
+    list = Math.max(LIST_MIN, Math.min(maxList, list));
+  }
+  function apply() {
+    clamp();
+    app.style.setProperty('--w-side', sideW() + 'px'); app.style.setProperty('--w-list', list + 'px');
+    app.classList.toggle('side-off', off);
+    try { localStorage.setItem('catatan.wSide', side); localStorage.setItem('catatan.wList', list); localStorage.setItem('catatan.sideOff', off ? '1' : '0'); } catch (e) {}
+    window.dispatchEvent(new Event('resize'));
+  }
+  function drag(el, onMove) {
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {} el.classList.add('drag'); document.body.classList.add('resizing');
+      const mv = ev => { onMove(ev.clientX); apply(); };
+      const up = () => { el.classList.remove('drag'); document.body.classList.remove('resizing'); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); };
+      el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up);
+    });
+  }
+  drag($('#sp1'), x => { side = x; });
+  drag($('#sp2'), x => { list = x - sideW(); });
+  $('#sp1').addEventListener('dblclick', () => { side = SIDE[2]; apply(); });
+  $('#sp2').addEventListener('dblclick', () => { list = LIST_MIN; apply(); });
+  $('#side-toggle').onclick = () => { off = true; apply(); };
+  $('#side-open').onclick = () => { off = false; apply(); };
+  window.addEventListener('resize', () => { if (!apply.busy) { apply.busy = true; requestAnimationFrame(() => { apply.busy = false; clamp(); app.style.setProperty('--w-list', list + 'px'); }); } });
+  apply();
+})();
 start({});
 })();

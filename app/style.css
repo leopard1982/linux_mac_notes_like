@@ -1,6 +1,6 @@
 :root{
-  --bg:#fff; --side:#f1f0ee; --list:#fbfaf8; --line:#e4e2de; --text:#1d1d1f; --muted:#8a8a8e;
-  --accent:#e0a800; --sel:#fbe28a; --selText:#1d1d1f; --hover:rgba(0,0,0,.05); --field:rgba(0,0,0,.06);
+  --bg:#f2ebd5; --side:#e7dec3; --list:#ede5cb; --line:#d8cdae; --text:#2a2619; --muted:#857d6a;
+  --accent:#e0a800; --sel:#f2d97a; --selText:#1d1d1f; --hover:rgba(0,0,0,.05); --field:rgba(0,0,0,.06);
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   color-scheme:light;
 }
@@ -8,15 +8,16 @@
 :root[data-theme="dark"]{--bg:#1e1e1e;--side:#2a2a2b;--list:#232324;--line:#38383a;--text:#f2f2f2;--muted:#98989d;--accent:#ffd60a;--sel:#6b5400;--selText:#fff;--hover:rgba(255,255,255,.07);--field:rgba(255,255,255,.09);color-scheme:dark}
 :root[data-theme="light"]{color-scheme:light}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;overflow:hidden}
 body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
-#app{display:grid;grid-template-columns:220px 300px 1fr;height:100vh;height:100dvh}
+#app{position:relative;display:grid;grid-template-columns:var(--w-side,220px) var(--w-list,300px) minmax(0,1fr);height:100vh;height:100dvh}
 
 /* sidebar */
 #sidebar{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-.side-head{padding:18px 16px 6px}
+.side-head{padding:18px 16px 6px;display:flex;align-items:center;justify-content:space-between}
+.side-head .icon-btn{width:26px;height:26px}
 .side-head h2{margin:0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 #folders{flex:1;overflow:auto;padding:4px 8px}
 .folder{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:7px 10px;border-radius:7px;font-size:14px}
@@ -345,3 +346,35 @@ select option{background:var(--list);color:var(--text)}
 .ed-row1 .ed-actions{margin-left:auto;border-top:0;padding:0 0 0 14px;flex-direction:column;align-items:center;gap:0;border-left:1px solid var(--line);flex:none}
 .ed-row1 .ed-actions .grp-label{order:0;margin-top:4px}
 .ed-row1 .toolbar{flex:0 1 auto}.ed-row1 .ed-actions{margin-left:0;padding:0 0 0 14px}.ed-row1 .ed-actions .grp-row{padding-left:0}
+.folder .ico svg{display:block;margin:auto}
+.folder .ico[class*="bm-"]{color:inherit}
+.fmenu .swatch{width:18px;height:18px;padding:0;border-radius:50%;flex:none;min-width:0}
+#attachments{padding:8px 22px 0;display:flex;flex-wrap:wrap;gap:6px}
+#attachments[hidden]{display:none}
+.attfile{display:flex;align-items:center;gap:8px;padding:5px 8px 5px 10px;border-radius:10px;background:var(--field);max-width:100%;color:var(--muted)}
+.attfile .nm{color:var(--text);text-decoration:none;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.attfile .nm:hover{text-decoration:underline}
+.attfile .meta{color:var(--muted);font-size:12px;white-space:nowrap}
+.attfile .vb{padding:2px 7px;border-radius:7px;font-size:13px;color:var(--muted)}
+.attfile .vb:hover{background:var(--hover);color:#d93025}
+#app.no-note #attachments{visibility:hidden}
+.note .m .att{flex:none;display:inline-flex;align-items:center;gap:2px;margin-left:auto}
+@media print{#attachments{display:none!important}}
+.ed-row2 .toolbar.ribbon{flex:0 1 auto;min-width:0;max-width:100%}.ed-head{min-width:0;max-width:100%}
+
+/* panel: ciutkan + geser lebar */
+#sidebar{min-width:0;overflow:hidden}
+#app.side-off{--w-side:0px}
+#app.side-off #sidebar{border-right:0}
+#app.side-off #side-open{display:inline-grid}
+.splitter{position:absolute;top:0;bottom:0;width:7px;z-index:30;cursor:col-resize;background:transparent}
+.splitter:hover,.splitter.drag{background:linear-gradient(90deg,transparent 2px,var(--accent) 2px,var(--accent) 4px,transparent 4px);opacity:.7}
+#sp1{left:calc(var(--w-side,220px) - 3px)}
+#app.side-off #sp1{display:none}
+#sp2{left:calc(var(--w-side,220px) + var(--w-list,300px) - 3px)}
+body.resizing{cursor:col-resize;user-select:none}
+@media (max-width:860px){.splitter,#side-toggle,#side-open{display:none!important}}
+@media print{.splitter{display:none!important}}
+#folders-fixed{flex:none;padding:6px 8px;border-top:1px solid var(--line)}
+#folders-top{flex:none;padding:4px 8px 6px;border-bottom:1px solid var(--line)}
+#folders{padding-top:6px}

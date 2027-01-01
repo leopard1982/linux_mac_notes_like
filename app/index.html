@@ -11,8 +11,10 @@
 <body>
 <div id="app" data-view="list">
   <aside id="sidebar">
-    <div class="side-head"><h2 data-i18n="folders">Folder</h2></div>
+    <div class="side-head"><h2 data-i18n="folders">Folder</h2><button class="icon-btn" id="side-toggle" title="Ciutkan daftar folder" aria-label="Ciutkan daftar folder" data-i18n-title="sideHide"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 17l-5-5 5-5"/><path d="M18 17l-5-5 5-5"/></svg></button></div>
+    <nav id="folders-top"></nav>
     <nav id="folders"></nav>
+    <nav id="folders-fixed"></nav>
     <div class="side-foot">
       <button id="add-folder" class="new-folder">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 10.5v5M9.5 13h5"/></svg>
@@ -42,6 +44,7 @@
 
   <section id="listpane">
     <header class="list-head">
+      <button class="icon-btn" id="side-open" title="Tampilkan daftar folder" aria-label="Tampilkan daftar folder" data-i18n-title="sideShow" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 17l5-5-5-5"/><path d="M6 17l5-5-5-5"/></svg></button>
       <button class="icon-btn only-mobile" id="back-folders" title="Folder" aria-label="Folder" data-i18n-title="folders">‹</button>
       <div class="list-title"><strong id="list-title">Semua Catatan</strong><span id="list-count"></span></div>
       <button class="icon-btn" id="new-note" title="Catatan baru" aria-label="Catatan baru" data-i18n-title="newNote">
@@ -52,6 +55,7 @@
     <div id="notes"></div>
   </section>
 
+  <div class="splitter" id="sp1" role="separator" aria-orientation="vertical"></div><div class="splitter" id="sp2" role="separator" aria-orientation="vertical"></div>
   <main id="editorpane">
     <header class="ed-head">
       <button class="icon-btn only-mobile" id="back-list" title="Kembali" aria-label="Kembali" data-i18n-title="back">‹</button>
@@ -75,6 +79,10 @@
         <button class="icon-btn" id="rec" title="Rekam suara" aria-label="Rekam suara" data-i18n-title="rec" hidden>
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
         </button>
+        <button class="icon-btn" id="attach" title="Lampirkan file" aria-label="Lampirkan file" data-i18n-title="attach" hidden>
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.3"/></svg>
+        </button>
+        <input type="file" id="attach-in" multiple hidden>
         <button class="icon-btn" id="export" title="Ekspor" aria-label="Ekspor" data-i18n-title="export" hidden>
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 14v6h14v-6"/></svg>
         </button>
@@ -117,6 +125,7 @@
     </header>
     <div id="stamp"></div>
     <div id="voices" hidden></div>
+    <div id="attachments" hidden></div>
     <div id="edwrap">
       <div id="gutter" aria-hidden="true"><div id="gutter-in"></div></div>
       <div id="editor" contenteditable="true" spellcheck="true" aria-label="Isi catatan" data-i18n-aria="noteBody"></div>
